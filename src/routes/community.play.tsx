@@ -150,6 +150,7 @@ function PlayHome() {
     <div className="min-h-dvh bg-background">
       <SiteHeader />
       <main className="mx-auto max-w-7xl px-4 py-8 sm:px-6">
+        {user.id === "08a28a01-ec6f-4846-a76a-f080fa8fcb70" && <LearningEventsExportPanel />}
         {/* Season banner */}
         <section className="mb-6 overflow-hidden rounded-lg border border-gold/40 bg-gradient-to-r from-black via-black/80 to-gold/10 p-6">
           <div className="flex flex-wrap items-center justify-between gap-4">
@@ -441,4 +442,143 @@ function GameCard({ game }: { game: Game }) {
 
 function SkeletonCard() {
   return <div className="h-40 animate-pulse rounded-lg border border-border/40 bg-card/40" />;
+}
+
+
+type LearningEventsExportManifest = {
+  ok: boolean;
+  table: string;
+  cutoff: string;
+  total_rows: number;
+  partitions: Array<{ month: string; rows: number }>;
+  expires_at: string;
+};
+
+const LEARNING_EXPORT_OWNER_UID = "08a28a01-ec6f-4846-a76a-f080fa8fcb70";
+const LEARNING_EXPORT_FUNCTION = "chatb2k-learning-events-export";
+
+function LearningEventsExportPanel() {
+  const [manifest, setManifest] = useState<LearningEventsExportManifest | null>(null);
+  const [loadingManifest, setLoadingManifest] = useState(false);
+  const [downloadingMonth, setDownloadingMonth] = useState<string | null>(null);
+  const [status, setStatus] = useState<string>("Owner-only temporary archive utility. Source rows remain unchanged.");
+
+  async function ownerRequest(query: string) {
+    const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
+    const session = sessionData.session;
+    if (sessionError || !session) throw new Error("Your ResoFit session is unavailable. Sign in again.");
+    const { data: userData, error: userError } = await supabase.auth.getUser();
+    if (userError || userData.user?.id !== LEARNING_EXPORT_OWNER_UID || session.user.id !== LEARNING_EXPORT_OWNER_UID) {
+      throw new Error("Owner identity check failed. This export is restricted to the authorized owner account.");
+    }
+
+    const projectUrl = import.meta.env.VITE_SUPABASE_URL;
+    const publishableKey = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
+    if (!projectUrl || !publishableKey) throw new Error("Supabase public client configuration is unavailable.");
+
+    const response = await fetch(
+      `${projectUrl}/functions/v1/${LEARNING_EXPORT_FUNCTION}?${query}`,
+      {
+        method: "GET",
+        headers: {
+          Authorization: `Bearer ${session.access_token}`,
+          apikey: publishableKey,
+        },
+        cache: "no-store",
+      },
+    );
+    if (!response.ok) {
+      const body = await response.json().catch(() => null);
+      throw new Error(body?.error ?? `Export request failed (HTTP ${response.status}).`);
+    }
+    return response;
+  }
+
+  async function loadManifest() {
+    setLoadingManifest(true);
+    setStatus("Verifying the live export manifest…");
+    try {
+      const response = await ownerRequest("mode=manifest");
+      const data = (await response.json()) as LearningEventsExportManifest;
+      if (!data.ok || !Array.isArray(data.partitions)) throw new Error("The export manifest response was incomplete.");
+      setManifest(data);
+      setStatus(`Manifest verified: ${data.total_rows.toLocaleString()} eligible rows across ${data.partitions.length} monthly partition(s). No rows have been deleted.`);
+    } catch (error) {
+      setStatus(error instanceof Error ? error.message : "Unable to verify export manifest.");
+    } finally {
+      setLoadingManifest(false);
+    }
+  }
+
+  async function downloadMonth(month: string) {
+    setDownloadingMonth(month);
+    setStatus(`Preparing ${month} CSV. Keep this page open until the download completes…`);
+    try {
+      const query = new URLSearchParams({ mode: "csv", month }).toString();
+      const response = await ownerRequest(query);
+      const expectedRowsHeader = response.headers.get("X-Export-Expected-Rows");
+      if (expectedRowsHeader === null || response.headers.get("X-Export-Month") !== month) {
+        throw new Error("The export response is missing its verification headers.");
+      }
+      const expectedRows = Number(expectedRowsHeader);
+      const blob = await response.blob();
+      if (blob.size === 0) throw new Error("The CSV response was empty.");
+      const objectUrl = URL.createObjectURL(blob);
+      const anchor = document.createElement("a");
+      anchor.href = objectUrl;
+      anchor.download = `chatb2k_learning_events_${month}_older_than_30d.csv`;
+      document.body.appendChild(anchor);
+      anchor.click();
+      anchor.remove();
+      window.setTimeout(() => URL.revokeObjectURL(objectUrl), 60_000);
+      setStatus(`${month} CSV download prepared. Server-side row-count validation passed for ${expectedRows.toLocaleString()} rows. Save the file to Files, then archive it externally. No source rows were deleted.`);
+    } catch (error) {
+      setStatus(error instanceof Error ? error.message : `Unable to download ${month} CSV.`);
+    } finally {
+      setDownloadingMonth(null);
+    }
+  }
+
+  return (
+    <section className="mb-8 rounded-xl border border-gold/40 bg-card p-5 shadow-sm">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <p className="text-[10px] uppercase tracking-[0.2em] text-gold">Temporary · owner authenticated</p>
+          <h2 className="mt-2 font-display text-xl">ChatB2K learning-event archive</h2>
+          <p className="mt-1 max-w-2xl text-xs leading-5 text-muted-foreground">
+            Read-only export of events older than 30 days. The Edge Function independently validates your owner identity and each monthly row count.
+          </p>
+        </div>
+        <button
+          type="button"
+          onClick={() => void loadManifest()}
+          disabled={loadingManifest || downloadingMonth !== null}
+          className="min-h-10 rounded-lg border border-gold/50 px-4 text-xs font-semibold uppercase tracking-widest text-gold disabled:opacity-50"
+        >
+          {loadingManifest ? "Checking…" : "Verify manifest"}
+        </button>
+      </div>
+      {manifest && (
+        <div className="mt-4 rounded-lg border border-border/70 bg-background/50 p-3">
+          <p className="text-sm font-semibold tabular-nums">{manifest.total_rows.toLocaleString()} eligible rows</p>
+          <p className="mt-1 text-[11px] text-muted-foreground">Cutoff: {manifest.cutoff} · Expires: {new Date(manifest.expires_at).toLocaleString()}</p>
+          <div className="mt-3 flex flex-wrap gap-2">
+            {manifest.partitions.map((partition) => (
+              <button
+                key={partition.month}
+                type="button"
+                onClick={() => void downloadMonth(partition.month)}
+                disabled={loadingManifest || downloadingMonth !== null || partition.rows === 0}
+                className="min-h-11 rounded-lg bg-gold px-3 py-2 text-xs font-semibold text-gold-foreground disabled:opacity-50"
+              >
+                {downloadingMonth === partition.month ? "Preparing…" : `Download ${partition.month} · ${partition.rows.toLocaleString()} rows`}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+      <p role="status" aria-live="polite" className="mt-3 break-words text-xs text-muted-foreground">{status}</p>
+      <p className="mt-2 text-[10px] text-muted-foreground">Temporary export expires 6 Dec 2026. Keep all downloaded files; deletion is not part of this step.</p>
+    </section>
+  );
 }
