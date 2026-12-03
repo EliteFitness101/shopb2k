@@ -150,7 +150,7 @@ function PlayHome() {
     <div className="min-h-dvh bg-background">
       <SiteHeader />
       <main className="mx-auto max-w-7xl px-4 py-8 sm:px-6">
-        {user.id === "08a28a01-ec6f-4846-a76a-f080fa8fcb70" && <LearningEventsExportPanel />}
+        <LearningEventsExportPanel signedInEmail={user.email ?? null} signedInUserId={user.id} />
         {/* Season banner */}
         <section className="mb-6 overflow-hidden rounded-lg border border-gold/40 bg-gradient-to-r from-black via-black/80 to-gold/10 p-6">
           <div className="flex flex-wrap items-center justify-between gap-4">
@@ -457,7 +457,7 @@ type LearningEventsExportManifest = {
 const LEARNING_EXPORT_OWNER_UID = "08a28a01-ec6f-4846-a76a-f080fa8fcb70";
 const LEARNING_EXPORT_FUNCTION = "chatb2k-learning-events-export";
 
-function LearningEventsExportPanel() {
+function LearningEventsExportPanel({ signedInEmail, signedInUserId }: { signedInEmail: string | null; signedInUserId: string }) {
   const [manifest, setManifest] = useState<LearningEventsExportManifest | null>(null);
   const [loadingManifest, setLoadingManifest] = useState(false);
   const [downloadingMonth, setDownloadingMonth] = useState<string | null>(null);
@@ -538,8 +538,13 @@ function LearningEventsExportPanel() {
     }
   }
 
+  const ownerIdentityMatches = signedInUserId === LEARNING_EXPORT_OWNER_UID;
+
   return (
     <section className="mb-8 rounded-xl border border-gold/40 bg-card p-5 shadow-sm">
+      <p className="mb-2 text-[10px] uppercase tracking-[0.2em] text-gold">Authenticated account check</p>
+      <p className="text-xs text-muted-foreground">Signed in as: {signedInEmail ?? "Email unavailable"}</p>
+      <p className="mt-1 text-xs text-muted-foreground">{ownerIdentityMatches ? "Owner identity matches the authorized export account." : "This session does not match the authorized owner identity. Export controls remain locked."}</p>
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <p className="text-[10px] uppercase tracking-[0.2em] text-gold">Temporary · owner authenticated</p>
