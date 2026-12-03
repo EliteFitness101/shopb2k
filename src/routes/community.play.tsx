@@ -516,11 +516,10 @@ function LearningEventsExportPanel() {
     try {
       const query = new URLSearchParams({ mode: "csv", month }).toString();
       const response = await ownerRequest(query);
-      const expectedRowsHeader = response.headers.get("X-Export-Expected-Rows");
-      if (expectedRowsHeader === null || response.headers.get("X-Export-Month") !== month) {
-        throw new Error("The export response is missing its verification headers.");
+      const expectedRows = manifest?.partitions.find((partition) => partition.month === month)?.rows;
+      if (expectedRows === undefined || !response.headers.get("content-type")?.includes("text/csv")) {
+        throw new Error("The export response does not match the verified manifest.");
       }
-      const expectedRows = Number(expectedRowsHeader);
       const blob = await response.blob();
       if (blob.size === 0) throw new Error("The CSV response was empty.");
       const objectUrl = URL.createObjectURL(blob);
