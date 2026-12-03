@@ -16,12 +16,10 @@ if (!configuredStore.endsWith(".myshopify.com")) {
   throw new Error(`SHOPIFY_STORE_DOMAIN must be the Shopify myshopify domain, received ${STORE}`);
 }
 
+const RECEIVER = "https://vbqjvmnhdtdhmeeudqnn.supabase.co/functions/v1/shopify-order-webhook";
 const WEBHOOKS = [
-  { topic: "ORDERS_CREATE", url: "https://www.resofit.fit/api/webhooks/shopify/orders" },
-  { topic: "ORDERS_PAID", url: "https://www.resofit.fit/api/webhooks/shopify/orders" },
-  { topic: "ORDERS_UPDATED", url: "https://www.resofit.fit/api/webhooks/shopify/orders" },
-  { topic: "CHECKOUTS_CREATE", url: "https://www.resofit.fit/api/webhooks/shopify/checkouts" },
-  { topic: "INVENTORY_LEVELS_UPDATE", url: "https://www.resofit.fit/api/webhooks/shopify/inventory" },
+  { topic: "ORDERS_CREATE", url: RECEIVER },
+  { topic: "ORDERS_PAID", url: RECEIVER },
 ];
 
 type Webhook = { id: string; topic: string; url: string };
@@ -111,7 +109,7 @@ async function run() {
     else { console.error(`  ❌ ${target.topic}: expected exactly 1 correct subscription, found ${matches.length}`); failed = true; }
   }
   if (failed) throw new Error("Webhook verification failed");
-  console.log(`\\n✅ All 5 target webhooks verified on ${configuredStore}\\n`);
+  console.log(`\\n✅ Both target webhooks verified on ${configuredStore}\\n`);
 }
 
 run().catch((err) => { console.error("Fatal:", err); process.exit(1); });
