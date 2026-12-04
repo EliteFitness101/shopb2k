@@ -168,12 +168,32 @@ test("signed-in coaching checkout forwards the Supabase bearer to both payment e
   expect(pageErrors, `coaching checkout uncaught browser exceptions:\n${pageErrors.join("\n\n")}`).toEqual([]);
 });
 
-test("mobile navigation exposes the personalized assessment destination", async ({ page }) => {
+test("mobile navigation opens the full-screen sheet and routes to the personalized assessment", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
   await page.goto(appUrl("/"), { waitUntil: "domcontentloaded" });
-  const mobileMenu = page.locator("header details").filter({ has: page.locator('summary[aria-label="Open menu"]') });
-  await expect(mobileMenu).toHaveCount(1);
-  await expect(mobileMenu.locator('summary[aria-label="Open menu"]')).toHaveCount(1);
-  await expect(mobileMenu.locator('a[href="/me"]').filter({ hasText: "Start My Personalized Plan" })).toHaveAttribute("href", "/me");
+  await page.getByRole("button", { name: "Open navigation menu" }).click();
+  const menu = page.getByRole("dialog");
+  await expect(menu).toBeVisible();
+  await expect(menu.getByRole("navigation", { name: "Mobile primary navigation" }).getByRole("link", { name: /ChatB2K™ Assessment/ })).toHaveAttribute("href", "/me");
+  await menu.getByRole("link", { name: "Start My Personalized Plan" }).click();
+  await expect(page).toHaveURL(/\\/me$/);
+  await expect(page.getByRole("heading", { name: /Your personalized ResoFit pathway/ })).toBeVisible();
+});
+
+test("goal-seeded assessment advances and restores answers after a mobile reload", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(appUrl("/"), { waitUntil: "domcontentloaded" });
+  await page.getByRole("link", { name: "Fat reset" }).click();
+  await expect(page).toHaveURL(/\\/me(?:\\?.*)?$/);
+  await expect(page.getByRole("heading", { name: "How active are you right now?" })).toBeVisible();
+  await page.getByRole("button", { name: "Active 2–4×/week" }).click();
+  await expect(page.getByRole("heading", { name: "Which best describes your diet?" })).toBeVisible();
+  await page.reload({ waitUntil: "domcontentloaded" });
+  await expect(page.getByRole("heading", { name: "Which best describes your diet?" })).toBeVisible();
+  const saved = await page.evaluate(() => JSON.parse(sessionStorage.getItem("resofit:chatb2k-assessment:v2") ?? "null"));
+  expect(saved?.step).toBe(2);
+  expect(saved?.answers?.goal).toBe("fat_loss");
+  expect(saved?.answers?.activity).toBe("moderate");
 });
 
 test("Zaphira partner page links all live recommendations to Shopify with affiliate attribution", async ({ page }) => {
