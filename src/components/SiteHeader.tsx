@@ -127,7 +127,7 @@ export function SiteHeader() {
             </SheetTrigger>
             <SheetContent side="left" className="h-[100dvh] w-[min(92vw,28rem)] max-w-[92vw] overflow-hidden border-r border-gold/25 bg-[#08080a]/98 p-0 text-foreground shadow-[24px_0_80px_rgba(0,0,0,.6)] backdrop-blur-2xl">
               <div className="flex h-full flex-col">
-                <SheetHeader className="border-b border-gold/20 px-6 pb-5 pt-8 text-left">
+                <SheetHeader className="border-b border-gold/20 px-6 pb-5 pt-[max(2rem,env(safe-area-inset-top))] text-left">
                   <SheetTitle className="font-display text-2xl tracking-wider">RESO<span className="text-gold">FIT</span></SheetTitle>
                   <SheetDescription className="text-xs text-muted-foreground">Africa's personalized wellness ecosystem</SheetDescription>
                 </SheetHeader>
