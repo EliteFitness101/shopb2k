@@ -512,7 +512,9 @@ export function CinematicWellnessExperience({
           <p className="mt-6 text-[11px] uppercase tracking-[0.25em] text-muted-foreground">
             {CTA.assessment} · 60 seconds · No spam
           </p>
-          <div className="mt-6 max-w-xl border-t border-white/10 pt-5">
+
+        </div>
+        <div className="mt-6 max-w-xl border-t border-white/10 pt-5">
             <p className="mb-3 text-[10px] font-semibold uppercase tracking-[0.22em] text-gold">Choose your starting goal</p>
             <div className="flex flex-wrap gap-2">
               {[
@@ -527,7 +529,6 @@ export function CinematicWellnessExperience({
               ))}
             </div>
           </div>
-        </div>
       </div>
 
       <IdentityGate
