@@ -84,7 +84,6 @@ export function SiteFooter() {
             <div>
               <div className="font-display text-2xl tracking-wider">RESO<span className="text-gold">FIT</span></div>
               <p className="mt-3 max-w-xs text-sm text-muted-foreground">Africa's personalized wellness platform. Powered by ResoFlex™ and ChatB2K™.</p>
-       </form>
             </div>
             {COLUMNS.map((c) => (
               <div key={c.heading}>
