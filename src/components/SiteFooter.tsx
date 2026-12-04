@@ -84,11 +84,7 @@ export function SiteFooter() {
             <div>
               <div className="font-display text-2xl tracking-wider">RESO<span className="text-gold">FIT</span></div>
               <p className="mt-3 max-w-xs text-sm text-muted-foreground">Africa's personalized wellness platform. Powered by ResoFlex™ and ChatB2K™.</p>
-              <form className="mt-5 flex gap-2" onSubmit={(e) => e.preventDefault()}>
-                <label htmlFor="footer-email" className="sr-only">Email</label>
-                <input id="footer-email" type="email" placeholder="you@example.com" autoComplete="email" className="h-10 flex-1 border border-border bg-background px-3 text-sm focus:border-gold focus:outline-none" />
-                <button type="submit" className="h-10 border border-gold px-4 text-[11px] font-semibold uppercase tracking-widest text-gold hover:bg-gold hover:text-gold-foreground">Subscribe</button>
-              </form>
+       </form>
             </div>
             {COLUMNS.map((c) => (
               <div key={c.heading}>
