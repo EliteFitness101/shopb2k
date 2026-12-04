@@ -480,7 +480,7 @@ export function CinematicWellnessExperience({
         ))}
       </div>
 
-      <div className="relative z-20 mx-auto flex min-h-[80vh] max-w-7xl items-center px-6 py-24">
+      <div className="relative z-20 mx-auto flex min-h-[80vh] max-w-7xl flex-col items-start justify-center px-6 py-24">
         <div key={phase} className="max-w-2xl animate-fade-in">
           <p className="mb-5 inline-flex items-center gap-3 text-[11px] uppercase tracking-[0.3em] text-gold">
             <span className="h-px w-10 bg-gold" />
