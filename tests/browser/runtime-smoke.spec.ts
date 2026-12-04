@@ -176,7 +176,7 @@ test("mobile navigation opens the full-screen sheet and routes to the personaliz
   await expect(menu).toBeVisible();
   await expect(menu.getByRole("navigation", { name: "Mobile primary navigation" }).getByRole("link", { name: /ChatB2K™ Assessment/ })).toHaveAttribute("href", "/me");
   await menu.getByRole("link", { name: "Start My Personalized Plan" }).click();
-  await expect(page).toHaveURL(/\\/me$/);
+  await expect(page).toHaveURL((url) => url.pathname === "/me");
   await expect(page.getByRole("heading", { name: /Your personalized ResoFit pathway/ })).toBeVisible();
 });
 
@@ -184,7 +184,7 @@ test("goal-seeded assessment advances and restores answers after a mobile reload
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto(appUrl("/"), { waitUntil: "domcontentloaded" });
   await page.getByRole("link", { name: "Fat reset" }).click();
-  await expect(page).toHaveURL(/\\/me(?:\\?.*)?$/);
+  await expect(page).toHaveURL((url) => url.pathname === "/me");
   await expect(page.getByRole("heading", { name: "How active are you right now?" })).toBeVisible();
   await page.getByRole("button", { name: "Active 2–4×/week" }).click();
   await expect(page.getByRole("heading", { name: "Which best describes your diet?" })).toBeVisible();
