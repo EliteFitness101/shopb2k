@@ -103,7 +103,7 @@ function Index() {
               { label: "Coaching", title: "Talk to CoachB2K™", text: "Move directly into premium 1:1 support when you want a human guide.", href: "https://wa.me/2348132255842?text=I%27d%20like%20to%20speak%20with%20CoachB2K%20about%20premium%20wellness%20coaching.", cta: "Chat on WhatsApp" },
             ].map((card) => {
               const baseCardClassName = "group flex min-h-[230px] flex-col justify-between rounded-3xl border border-border/60 bg-card/30 p-6 backdrop-blur-xl transition-all duration-300 hover:-translate-y-1 hover:border-gold/50 hover:bg-card/60 hover:shadow-[0_24px_70px_rgba(0,0,0,.35)]";
-              const className = card.accent ? `${baseCardClassName} sm:col-span-2 lg:col-span-2 lg:row-span-2 lg:min-h-[480px]` : baseCardClassName;
+              const className = "accent" in card && card.accent ? `${baseCardClassName} sm:col-span-2 lg:col-span-2 lg:row-span-2 lg:min-h-[480px]` : baseCardClassName;
               const content = <><div><p className="text-[10px] uppercase tracking-[0.3em] text-gold">{card.label}</p><h3 className="mt-4 font-display text-2xl leading-tight sm:text-3xl">{card.title}</h3><p className="mt-3 text-sm leading-relaxed text-muted-foreground">{card.text}</p></div><span className="mt-8 inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-widest text-gold">{card.cta}<span className="transition-transform group-hover:translate-x-1">→</span></span></>;
               return "href" in card
                 ? <a key={card.title} href={card.href} target="_blank" rel="noopener noreferrer" className={className}>{content}</a>
