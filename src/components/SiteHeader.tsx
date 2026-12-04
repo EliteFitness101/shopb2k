@@ -1,10 +1,11 @@
-import { useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { ChevronDown, ChevronRight, Search, ShieldCheck, Sparkles } from "lucide-react";
 import { CartDrawer } from "@/components/CartDrawer";
 import { ChatB2KSmartAssistant } from "@/components/ChatB2KSmartAssistant";
 import { CTA } from "@/lib/ctas";
 import { track } from "@/lib/tracking";
+import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 
 type NavItem = { label: string; purpose: string; to?: string; href?: string; params?: Record<string, string> };
 type NavGroup = { label: string; items: NavItem[] };
@@ -93,10 +94,11 @@ function MobileGroup({ group, onNavigate }: { group: NavGroup; onNavigate: () =>
 
 export function SiteHeader() {
   const groups = [REVENUE_NAV, EXPLORE_NAV, MORE_NAV];
-  const mobileMenuRef = useRef<HTMLDetailsElement>(null);
-  const closeMobileMenu = () => {
-    if (mobileMenuRef.current) mobileMenuRef.current.open = false;
-  };
+  const [mobileOpen, setMobileOpen] = useState(false);
+  const closeMobileMenu = () => setMobileOpen(false);
+  useEffect(() => {
+    window.dispatchEvent(new CustomEvent("resofit:overlay-state", { detail: { open: mobileOpen } }));
+  }, [mobileOpen]);
   return <>
     <header className="sticky top-0 z-[60] border-b border-border/60 bg-background/90 backdrop-blur-xl">
       <div className="border-b border-border/40 bg-black/70"><div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-1.5 text-[10px] uppercase tracking-[0.25em] text-muted-foreground sm:px-6">
@@ -117,17 +119,33 @@ export function SiteHeader() {
         <div className="order-1 flex items-center gap-2 xl:order-3">
           <Link to="/me" className="hidden h-10 items-center rounded-xl bg-gold px-4 text-[11px] font-semibold uppercase tracking-widest text-gold-foreground transition-transform hover:-translate-y-0.5 md:inline-flex focus-visible:outline-2 focus-visible:outline-gold motion-reduce:transition-none">{CTA.primary}</Link>
           <CartDrawer />
-          <details ref={mobileMenuRef} className="group relative xl:hidden">
-            <summary aria-label="Open menu" className="flex h-10 w-10 cursor-pointer list-none items-center justify-center rounded-xl border border-border bg-background/60 focus-visible:outline-2 focus-visible:outline-gold"><span className="text-lg leading-none group-open:hidden" aria-hidden>☰</span><span className="hidden text-lg leading-none group-open:inline" aria-hidden>×</span></summary>
-            <div className="absolute right-0 top-full z-[70] mt-2 w-[min(92vw,28rem)] rounded-2xl border border-border/60 bg-black/95 p-3 shadow-2xl backdrop-blur-xl">
-              <div className="mb-2 rounded-2xl border border-gold/20 bg-gold/5 p-3">
-                <Link to="/me" className="flex min-h-11 items-center justify-center rounded-xl bg-gold px-4 text-xs font-semibold uppercase tracking-widest text-gold-foreground">Start My Personalized Plan</Link>
+          <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
+            <SheetTrigger asChild>
+              <button type="button" aria-label="Open navigation menu" aria-expanded={mobileOpen} className="flex h-11 w-11 items-center justify-center rounded-xl border border-gold/25 bg-background/70 text-foreground transition hover:border-gold/60 focus-visible:outline-2 focus-visible:outline-gold">
+                <span className="text-xl leading-none" aria-hidden>☰</span>
+              </button>
+            </SheetTrigger>
+            <SheetContent side="left" className="h-[100dvh] w-[min(92vw,28rem)] max-w-[92vw] overflow-hidden border-r border-gold/25 bg-[#08080a]/98 p-0 text-foreground shadow-[24px_0_80px_rgba(0,0,0,.6)] backdrop-blur-2xl">
+              <div className="flex h-full flex-col">
+                <SheetHeader className="border-b border-gold/20 px-6 pb-5 pt-8 text-left">
+                  <SheetTitle className="font-display text-2xl tracking-wider">RESO<span className="text-gold">FIT</span></SheetTitle>
+                  <SheetDescription className="text-xs text-muted-foreground">Africa's personalized wellness ecosystem</SheetDescription>
+                </SheetHeader>
+                <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-5">
+                  <div className="mb-5 rounded-2xl border border-gold/25 bg-gold/[0.06] p-3">
+                    <Link to="/me" onClick={closeMobileMenu} className="flex min-h-12 items-center justify-center rounded-xl bg-gold px-4 text-xs font-semibold uppercase tracking-widest text-gold-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold">Start My Personalized Plan</Link>
+                  </div>
+                  <p className="mb-3 px-1 text-[10px] font-semibold uppercase tracking-[0.24em] text-gold">Explore ResoFit</p>
+                  <div className="grid gap-2">
+                    {groups.map(group => <MobileGroup key={group.label} group={group} onNavigate={closeMobileMenu} />)}
+                  </div>
+                </div>
+                <div className="border-t border-gold/20 px-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-4">
+                  <a href="https://wa.me/2348132255842?text=I%27d%20like%20to%20speak%20with%20CoachB2K%20about%20my%20wellness%20journey." target="_blank" rel="noopener noreferrer" className="flex min-h-12 items-center justify-center rounded-xl border border-[#25D366]/35 bg-[#25D366]/10 px-4 text-sm font-semibold text-[#55dc83] transition hover:bg-[#25D366]/15 focus-visible:outline-2 focus-visible:outline-[#25D366]">Talk to CoachB2K™ on WhatsApp</a>
+                </div>
               </div>
-              <div className="grid gap-2">
-                {groups.map(group => <MobileGroup key={group.label} group={group} onNavigate={closeMobileMenu} />)}
-              </div>
-            </div>
-          </details>
+            </SheetContent>
+          </Sheet>
         </div>
       </div>
     </header>
