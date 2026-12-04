@@ -116,11 +116,7 @@ export function SiteFooter() {
           <p className="sr-only">Primary CTA: {CTA.primary}</p>
         </div>
       </footer>
-      <a href={WHATSAPP_URL} target="_blank" rel="noopener noreferrer" aria-label="Chat with Resonance Fitness on WhatsApp" className="fixed bottom-4 right-4 z-50 inline-flex items-center gap-2 rounded-full bg-[#25D366] px-4 py-3 text-sm font-bold text-black shadow-[0_10px_35px_rgba(37,211,102,0.28)] transition-transform hover:scale-105 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#25D366] md:bottom-6 md:right-6">
-        <MessageCircle className="h-5 w-5" aria-hidden="true" />
-        <span className="hidden sm:inline">Chat on WhatsApp</span>
-        <span className="sm:hidden">WhatsApp</span>
-      </a>
+
     </>
   );
 }
