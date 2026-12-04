@@ -17,7 +17,7 @@ permissions:
 
 concurrency:
   group: shopb2k-pr-build-${{ github.event.pull_request.number || github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   build:
