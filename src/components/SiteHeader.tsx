@@ -85,13 +85,6 @@ function GlobalSearch() {
   </form>;
 }
 
-function MobileGroup({ group, onNavigate }: { group: NavGroup; onNavigate: () => void }) {
-  return <details className="group/menu rounded-2xl border border-border/50 bg-background/20">
-    <summary className="cursor-pointer list-none px-4 py-3 text-sm font-medium text-foreground">{group.label}<ChevronDown className="float-right mt-0.5 h-4 w-4 transition-transform motion-reduce:transition-none group-open/menu:rotate-180" /></summary>
-    <div className="border-t border-border/50 p-2">{group.items.map(item => <NavLink key={item.label} item={item} onNavigate={onNavigate} />)}</div>
-  </details>;
-}
-
 export function SiteHeader() {
   const groups = [REVENUE_NAV, EXPLORE_NAV, MORE_NAV];
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -135,9 +128,21 @@ export function SiteHeader() {
                   <div className="mb-5 rounded-2xl border border-gold/25 bg-gold/[0.06] p-3">
                     <Link to="/me" onClick={closeMobileMenu} className="flex min-h-12 items-center justify-center rounded-xl bg-gold px-4 text-xs font-semibold uppercase tracking-widest text-gold-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold">Start My Personalized Plan</Link>
                   </div>
-                  <p className="mb-3 px-1 text-[10px] font-semibold uppercase tracking-[0.24em] text-gold">Explore ResoFit</p>
-                  <div className="grid gap-2">
-                    {groups.map(group => <MobileGroup key={group.label} group={group} onNavigate={closeMobileMenu} />)}
+                  <p className="mb-3 px-1 text-[10px] font-semibold uppercase tracking-[0.24em] text-gold">Primary destinations</p>
+                  <nav aria-label="Mobile primary navigation" className="grid gap-2">
+                    <Link to="/me" onClick={closeMobileMenu} className="flex min-h-14 items-center justify-between rounded-xl border border-gold/25 bg-gold/[0.07] px-4 text-sm font-semibold text-foreground transition hover:border-gold/60 hover:bg-gold/10 focus-visible:outline-2 focus-visible:outline-gold"><span>ChatB2K™ Assessment</span><span className="text-xs text-gold">60 sec →</span></Link>
+                    <Link to="/programs" onClick={closeMobileMenu} className="flex min-h-12 items-center justify-between rounded-xl border border-border/50 bg-background/20 px-4 text-sm text-foreground transition hover:border-gold/40 hover:bg-gold/[0.06] focus-visible:outline-2 focus-visible:outline-gold">Programs<ChevronRight className="h-4 w-4 text-gold" /></Link>
+                    <Link to="/shop" onClick={closeMobileMenu} className="flex min-h-12 items-center justify-between rounded-xl border border-border/50 bg-background/20 px-4 text-sm text-foreground transition hover:border-gold/40 hover:bg-gold/[0.06] focus-visible:outline-2 focus-visible:outline-gold">ResoFlex™ Equipment<ChevronRight className="h-4 w-4 text-gold" /></Link>
+                    <Link to="/programs/resoluxe" onClick={closeMobileMenu} className="flex min-h-12 items-center justify-between rounded-xl border border-border/50 bg-background/20 px-4 text-sm text-foreground transition hover:border-gold/40 hover:bg-gold/[0.06] focus-visible:outline-2 focus-visible:outline-gold">Resoluxe Privé<ChevronRight className="h-4 w-4 text-gold" /></Link>
+                  </nav>
+                  <div className="mt-6 border-t border-white/10 pt-5">
+                    <p className="mb-3 px-1 text-[10px] font-semibold uppercase tracking-[0.24em] text-muted-foreground">Account, hubs & governance</p>
+                    <nav aria-label="Mobile secondary navigation" className="grid grid-cols-2 gap-2">
+                      <Link to="/auth" onClick={closeMobileMenu} className="flex min-h-11 items-center rounded-lg border border-border/40 px-3 text-xs text-muted-foreground transition hover:border-gold/40 hover:text-foreground">Account</Link>
+                      <Link to="/wellness" onClick={closeMobileMenu} className="flex min-h-11 items-center rounded-lg border border-border/40 px-3 text-xs text-muted-foreground transition hover:border-gold/40 hover:text-foreground">Hub locations</Link>
+                      <Link to="/legal" onClick={closeMobileMenu} className="flex min-h-11 items-center rounded-lg border border-border/40 px-3 text-xs text-muted-foreground transition hover:border-gold/40 hover:text-foreground">Legal & governance</Link>
+                      <Link to="/knowledge" onClick={closeMobileMenu} className="flex min-h-11 items-center rounded-lg border border-border/40 px-3 text-xs text-muted-foreground transition hover:border-gold/40 hover:text-foreground">Knowledge hub</Link>
+                    </nav>
                   </div>
                 </div>
                 <div className="border-t border-gold/20 px-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-4">
