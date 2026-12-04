@@ -79,21 +79,6 @@ function Index() {
               <Link to="/me" onClick={handlePrimaryCta} className="group inline-flex h-14 items-center justify-center gap-3 rounded-sm bg-gold px-8 text-sm font-semibold uppercase tracking-widest text-gold-foreground shadow-gold transition-transform hover:-translate-y-0.5">{CTA.primary}<span className="transition-transform group-hover:translate-x-1">→</span></Link>
               <Link to="/me" onClick={handleAssessment} className="inline-flex h-14 items-center justify-center rounded-sm border border-border px-8 text-sm font-semibold uppercase tracking-widest text-foreground transition-colors hover:border-gold hover:text-gold">{CTA.assessment}</Link>
             </div>
-            <div className="mt-8 border-t border-white/10 pt-6">
-              <p className="mb-3 text-[10px] font-semibold uppercase tracking-[0.22em] text-gold">Choose your starting goal</p>
-              <div className="flex flex-wrap gap-2">
-                {[
-                  { goal: "fat_loss", label: "Fat reset" },
-                  { goal: "muscle", label: "Lean muscle" },
-                  { goal: "energy", label: "Energy & focus" },
-                  { goal: "reset", label: "Full reset" },
-                ].map((item) => (
-                  <a key={item.goal} href={`/me?goal=${item.goal}`} onClick={() => trackEvent("assessment_click")} className="inline-flex min-h-11 items-center rounded-full border border-gold/25 bg-black/45 px-4 py-2 text-xs font-medium text-foreground backdrop-blur-xl transition hover:border-gold/60 hover:bg-gold/10 hover:text-gold focus-visible:outline-2 focus-visible:outline-gold">
-                    {item.label}
-                  </a>
-                ))}
-              </div>
-            </div>
             <p className="mt-6 text-[11px] uppercase tracking-[0.25em] text-muted-foreground">Take My Wellness Assessment · 60 seconds · No spam</p>
           </div>
         </div>
