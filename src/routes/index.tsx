@@ -45,7 +45,7 @@ async function fetchFeaturedProducts(): Promise<ShopifyProduct[]> {
 }
 
 function Index() {
-  const { data: featured = [] } = useQuery({
+  const { data: featured = [], isFetching: featuredLoading } = useQuery({
     queryKey: ["products", "homepage-featured"],
     queryFn: fetchFeaturedProducts,
     initialData: [],
@@ -79,6 +79,21 @@ function Index() {
               <Link to="/me" onClick={handlePrimaryCta} className="group inline-flex h-14 items-center justify-center gap-3 rounded-sm bg-gold px-8 text-sm font-semibold uppercase tracking-widest text-gold-foreground shadow-gold transition-transform hover:-translate-y-0.5">{CTA.primary}<span className="transition-transform group-hover:translate-x-1">→</span></Link>
               <Link to="/me" onClick={handleAssessment} className="inline-flex h-14 items-center justify-center rounded-sm border border-border px-8 text-sm font-semibold uppercase tracking-widest text-foreground transition-colors hover:border-gold hover:text-gold">{CTA.assessment}</Link>
             </div>
+            <div className="mt-8 border-t border-white/10 pt-6">
+              <p className="mb-3 text-[10px] font-semibold uppercase tracking-[0.22em] text-gold">Choose your starting goal</p>
+              <div className="flex flex-wrap gap-2">
+                {[
+                  { goal: "fat_loss", label: "Fat reset" },
+                  { goal: "muscle", label: "Lean muscle" },
+                  { goal: "energy", label: "Energy & focus" },
+                  { goal: "reset", label: "Full reset" },
+                ].map((item) => (
+                  <a key={item.goal} href={`/me?goal=${item.goal}`} onClick={() => trackEvent("assessment_click")} className="inline-flex min-h-11 items-center rounded-full border border-gold/25 bg-black/45 px-4 py-2 text-xs font-medium text-foreground backdrop-blur-xl transition hover:border-gold/60 hover:bg-gold/10 hover:text-gold focus-visible:outline-2 focus-visible:outline-gold">
+                    {item.label}
+                  </a>
+                ))}
+              </div>
+            </div>
             <p className="mt-6 text-[11px] uppercase tracking-[0.25em] text-muted-foreground">Take My Wellness Assessment · 60 seconds · No spam</p>
           </div>
         </div>
@@ -102,7 +117,8 @@ function Index() {
               { label: "Wellness", title: "Find a Wellness Experience", text: "Discover services, hubs and location-based wellness options.", to: "/wellness", cta: "Explore wellness" },
               { label: "Coaching", title: "Talk to CoachB2K™", text: "Move directly into premium 1:1 support when you want a human guide.", href: "https://wa.me/2348132255842?text=I%27d%20like%20to%20speak%20with%20CoachB2K%20about%20premium%20wellness%20coaching.", cta: "Chat on WhatsApp" },
             ].map((card) => {
-              const className = "group flex min-h-[230px] flex-col justify-between rounded-3xl border border-border/60 bg-card/30 p-6 backdrop-blur-xl transition-all duration-300 hover:-translate-y-1 hover:border-gold/50 hover:bg-card/60 hover:shadow-[0_24px_70px_rgba(0,0,0,.35)]";
+              const baseCardClassName = "group flex min-h-[230px] flex-col justify-between rounded-3xl border border-border/60 bg-card/30 p-6 backdrop-blur-xl transition-all duration-300 hover:-translate-y-1 hover:border-gold/50 hover:bg-card/60 hover:shadow-[0_24px_70px_rgba(0,0,0,.35)]";
+              const className = card.accent ? `${baseCardClassName} sm:col-span-2 lg:col-span-2 lg:row-span-2 lg:min-h-[480px]` : baseCardClassName;
               const content = <><div><p className="text-[10px] uppercase tracking-[0.3em] text-gold">{card.label}</p><h3 className="mt-4 font-display text-2xl leading-tight sm:text-3xl">{card.title}</h3><p className="mt-3 text-sm leading-relaxed text-muted-foreground">{card.text}</p></div><span className="mt-8 inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-widest text-gold">{card.cta}<span className="transition-transform group-hover:translate-x-1">→</span></span></>;
               return "href" in card
                 ? <a key={card.title} href={card.href} target="_blank" rel="noopener noreferrer" className={className}>{content}</a>
@@ -116,7 +132,7 @@ function Index() {
       <section id="featured" className="border-t border-border/60 py-24">
         <div className="mx-auto max-w-7xl px-6">
           <div className="mb-12 flex items-end justify-between gap-6"><div><p className="mb-3 text-xs uppercase tracking-[0.3em] text-gold">Featured Equipment</p><h2 className="font-display text-5xl md:text-6xl">Featured Hardware</h2></div><Link to="/shop" className="hidden text-xs uppercase tracking-widest text-muted-foreground hover:text-gold md:inline-block">View all →</Link></div>
-          {featured.length > 0 ? <div className="grid gap-px bg-border/60 md:grid-cols-2 lg:grid-cols-4">{featured.slice(0, 8).map((p, i) => { const img = p.node.images.edges[0]?.node; const price = p.node.priceRange.minVariantPrice; return <Link key={p.node.id} to="/product/$handle" params={{ handle: p.node.handle }} className="group flex flex-col bg-background p-6 transition-colors hover:bg-card"><ProductImage src={img?.url} alt={img?.altText} title={p.node.title} category={p.node.productType} productId={p.node.id} placement={i} priority={i < 2} className="group-hover:[&>img]:scale-105"/><div className="mt-5 flex items-start justify-between gap-4"><div className="min-w-0">{p.node.productType && <p className="text-xs uppercase tracking-widest text-muted-foreground">{p.node.productType}</p>}<h3 className="mt-2 truncate font-display text-xl leading-tight">{p.node.title}</h3></div><p className="whitespace-nowrap text-right"><span className="block font-display text-lg text-gold">{formatMoney(price)}</span><span className="block text-[10px] uppercase tracking-widest text-muted-foreground">{approxUSD(price)}</span></p></div></Link>; })}</div> : <div className="border border-border/60 bg-card/20 p-10 text-center text-sm text-muted-foreground">Featured products are being loaded from the canonical product source.</div>}
+          {featured.length > 0 ? <div className="grid gap-px bg-border/60 md:grid-cols-2 lg:grid-cols-4">{featured.slice(0, 8).map((p, i) => { const img = p.node.images.edges[0]?.node; const price = p.node.priceRange.minVariantPrice; return <Link key={p.node.id} to="/product/$handle" params={{ handle: p.node.handle }} className="group flex flex-col bg-background p-6 transition-colors hover:bg-card"><ProductImage src={img?.url} alt={img?.altText} title={p.node.title} category={p.node.productType} productId={p.node.id} placement={i} priority={i < 2} className="group-hover:[&>img]:scale-105"/><div className="mt-5 flex items-start justify-between gap-4"><div className="min-w-0">{p.node.productType && <p className="text-xs uppercase tracking-widest text-muted-foreground">{p.node.productType}</p>}<h3 className="mt-2 truncate font-display text-xl leading-tight">{p.node.title}</h3></div><p className="whitespace-nowrap text-right"><span className="block font-display text-lg text-gold">{formatMoney(price)}</span><span className="block text-[10px] uppercase tracking-widest text-muted-foreground">{approxUSD(price)}</span></p></div></Link>; })}</div> : {featuredLoading ? <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4" aria-label="Loading featured products" aria-busy="true">{Array.from({ length: 4 }, (_, index) => <div key={index} className="rounded-2xl border border-gold/15 bg-card/30 p-4"><div className="aspect-square animate-pulse rounded-xl bg-white/[0.06]" /><div className="mt-5 h-3 w-1/3 animate-pulse rounded bg-white/[0.08]" /><div className="mt-3 h-5 w-4/5 animate-pulse rounded bg-white/[0.08]" /><div className="mt-3 h-3 w-2/3 animate-pulse rounded bg-white/[0.06]" /><div className="mt-6 h-9 w-full animate-pulse rounded-xl bg-gold/[0.08]" /></div>)}</div> : <div className="border border-border/60 bg-card/20 p-10 text-center text-sm text-muted-foreground">Featured products are being loaded from the canonical product source.</div>}}
         </div>
       </section>
       <TrustStories compact />
