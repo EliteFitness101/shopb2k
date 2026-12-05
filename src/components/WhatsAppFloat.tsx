@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { useRouterState } from "@tanstack/react-router";
 import { MessageCircle } from "lucide-react";
 import { trackEvent } from "@/lib/revenueOS";
+import { track } from "@/lib/tracking";
 
 const WHATSAPP_NUMBER = "2348132255842";
 const WHATSAPP_URL = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(
@@ -70,7 +71,7 @@ export function WhatsAppFloat() {
       href={WHATSAPP_URL}
       target="_blank"
       rel="noopener noreferrer"
-      onClick={() => trackEvent("whatsapp_click")}
+      onClick={() => { trackEvent("whatsapp_click"); track("chatb2k_handoff", { channel: "whatsapp", cta_id: "whatsapp_float" }); }}
       aria-label="Chat with ResoFit on WhatsApp"
       className={`fixed bottom-[calc(1rem+env(safe-area-inset-bottom))] right-[max(1rem,env(safe-area-inset-right))] z-40 inline-flex min-h-12 items-center gap-2 rounded-full border border-white/15 bg-[#25D366] text-sm font-semibold text-black shadow-[0_10px_35px_rgba(37,211,102,0.28)] transition-all duration-300 hover:-translate-y-0.5 hover:shadow-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#25D366] ${compact ? "px-3" : "px-4"} ${hidden ? "pointer-events-none translate-y-[150%] opacity-0" : "translate-y-0 opacity-100"}`}
     >
