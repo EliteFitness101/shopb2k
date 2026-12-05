@@ -29,23 +29,47 @@ async function check(product) {
   };
 
   try {
-    const response = await fetch(url, {
+    const headerNames = ["server", "cf-ray", "cf-mitigated", "x-vercel-id", "x-vercel-cache", "content-type", "location"];
+    const responseHeaders = (response) => Object.fromEntries(headerNames.map((name) => [name, response.headers.get(name)]).filter(([, value]) => value));
+    let response = await fetch(url, {
       redirect: "follow",
       headers: { "user-agent": "ResoFit-66-Product-Smoke/1.0" },
       signal: AbortSignal.timeout(10000),
     });
+    let html = await response.text();
+    result.canonicalStatus = response.status;
+    result.canonicalResponseHeaders = responseHeaders(response);
+
+    const challengedByEdge = response.status === 403 &&
+      (response.headers.get("cf-mitigated") === "challenge" || /cloudflare/i.test(response.headers.get("server") ?? ""));
+    if (challengedByEdge && fallbackBaseUrl !== baseUrl) {
+      const fallbackUrl = `${fallbackBaseUrl}${manifest.routePrefix}${encodeURIComponent(product.handle)}`;
+      const fallback = await fetch(fallbackUrl, {
+        redirect: "follow",
+        headers: { "user-agent": "ResoFit-66-Product-Smoke/1.0" },
+        signal: AbortSignal.timeout(10000),
+      });
+      const fallbackHtml = await fallback.text();
+      result.transportFallback = true;
+      result.fallbackUrl = fallbackUrl;
+      result.fallbackStatus = fallback.status;
+      result.fallbackResponseHeaders = responseHeaders(fallback);
+      if (fallback.status === 200) {
+        response = fallback;
+        html = fallbackHtml;
+      }
+    }
 
     result.status = response.status;
-    const headerNames = ["server", "cf-ray", "cf-mitigated", "x-vercel-id", "x-vercel-cache", "content-type", "location"];
-    result.responseHeaders = Object.fromEntries(headerNames.map((name) => [name, response.headers.get(name)]).filter(([, value]) => value));
-    const html = await response.text();
+    result.responseHeaders = responseHeaders(response);
     if (response.status !== 200) result.bodyPreview = html.slice(0, 280).replace(/\\s+/g, " ").trim();
     result.ok = response.status === 200;
-    result.notFound = /<h1[^>]*>\s*Product not found\s*<\/h1>|We couldn['’]t find\s+[^<]*\.\s*<\/p>/i.test(html);
+    result.notFound = /<h1[^>]*>\\s*Product not found\\s*<\\/h1>|We couldn['’]t find\\s+[^<]*\\.\\s*<\\/p>/i.test(html);
     result.titleFound = !result.notFound && html.length > 1000;
     result.skuFound = html.toLowerCase().includes(product.sku.toLowerCase());
 
     if (result.notFound) result.ok = false;
+
   } catch (error) {
     result.error = error instanceof Error ? error.message : String(error);
   }
