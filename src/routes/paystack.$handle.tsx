@@ -14,6 +14,7 @@ import {
 } from "@/lib/shopify";
 import { getAttribution } from "@/lib/attribution";
 import { track } from "@/lib/tracking";
+import { hasAnalyticsConsent } from "@/components/CookieConsent";
 import { supabase } from "@/integrations/supabase/client";
 
 export const Route = createFileRoute("/paystack/$handle")({
@@ -118,6 +119,7 @@ function DirectOfferCheckout() {
           email: email.trim().toLowerCase(),
           phone: phone.trim(),
           funnel_origin: "resofit_direct_offer",
+          marketing_consent: hasAnalyticsConsent(),
           ...getAttribution(),
         }),
       });
