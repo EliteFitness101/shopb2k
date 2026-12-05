@@ -8,6 +8,7 @@ import { toast } from "sonner";
 import { useCartStore } from "@/stores/cartStore";
 import { approxUSD, formatMoney, RESOFIT_SUPABASE_URL } from "@/lib/shopify";
 import { track } from "@/lib/tracking";
+import { hasAnalyticsConsent } from "@/components/CookieConsent";
 import { getAttribution } from "@/lib/attribution";
 import { useAuth } from "@/hooks/useAuth";
 
@@ -95,6 +96,7 @@ export function CartDrawer() {
           email: email.trim().toLowerCase(),
           phone: phone.trim(),
           address: address.trim(),
+          marketing_consent: hasAnalyticsConsent(),
           ...attribution,
         }),
       });
