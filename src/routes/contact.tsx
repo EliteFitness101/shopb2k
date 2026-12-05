@@ -30,7 +30,7 @@ function Contact() {
         <h1 className="font-display text-5xl leading-tight md:text-7xl">Let's talk.</h1>
         <p className="mt-6 max-w-xl text-muted-foreground">The fastest way to reach us is WhatsApp. CoachB2K™ replies personally.</p>
         <div className="mt-10 grid gap-6 md:grid-cols-2">
-          <a href={whatsappUrl()} target="_blank" rel="noopener noreferrer" onClick={() => track("product_click", { surface: "contact", cardId: "whatsapp" })} className="border border-border/60 p-6 hover:border-gold/60">
+          <a href={whatsappUrl()} target="_blank" rel="noopener noreferrer" onClick={() => track("chatb2k_handoff", { channel: "whatsapp", cta_id: "contact_page_whatsapp" })} className="border border-border/60 p-6 hover:border-gold/60">
             <MessageCircle className="h-5 w-5 text-gold" /><p className="mt-3 font-display text-xl">WhatsApp</p><p className="mt-2 text-sm text-muted-foreground">Chat with CoachB2K™ · +234 813 225 5842</p>
           </a>
           <a href="mailto:ceo@resofit.fit" className="border border-border/60 p-6 hover:border-gold/60">
