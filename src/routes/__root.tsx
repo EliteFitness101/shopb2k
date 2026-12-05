@@ -8,6 +8,7 @@ import { useEffect } from "react";
 import { captureAttributionFromUrl } from "@/lib/attribution";
 import { auditCatalog } from "@/lib/productIntelligence";
 import { initPixels, pixelPageView } from "@/lib/pixels";
+import { track } from "@/lib/tracking";
 import appCss from "../styles.css?url";
 
 const CANONICAL_ORIGIN = "https://www.resofit.fit";
@@ -82,7 +83,10 @@ function AppInner() {
 
   useEffect(() => {
     const unsub = router.subscribe("onResolved", () => {
-      if (hasAnalyticsConsent()) pixelPageView(window.location.pathname);
+      if (hasAnalyticsConsent()) {
+        pixelPageView(window.location.pathname);
+        track("page_view", { page_path: window.location.pathname, page_title: document.title, referrer: document.referrer });
+      }
     });
     return () => unsub();
   }, [router]);
