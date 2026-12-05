@@ -12,6 +12,7 @@ import { CinematicWellnessExperience } from "@/components/CinematicWellnessExper
 import { HowItWorksStepper } from "@/components/HowItWorksStepper";
 import { PRODUCTS_QUERY, approxUSD, formatMoney, storefrontApiRequest, type ShopifyProduct } from "@/lib/shopify";
 import { trackEvent } from "@/lib/revenueOS";
+import { track } from "@/lib/tracking";
 import { preloadOnIdle } from "@/lib/imagePriority";
 import { CTA } from "@/lib/ctas";
 
@@ -57,8 +58,8 @@ function Index() {
     if (!featured.length) return;
     preloadOnIdle(featured.slice(2, 6).map((p) => p.node.images.edges[0]?.node.url));
   }, [featured]);
-  const handlePrimaryCta = () => trackEvent("cta_click");
-  const handleAssessment = () => trackEvent("assessment_click");
+  const handlePrimaryCta = () => { trackEvent("cta_click"); track("cta_click", { cta_id: "homepage_primary_assessment", cta_label: "Start assessment" }); };
+  const handleAssessment = () => { trackEvent("assessment_click"); track("cta_click", { cta_id: "homepage_secondary_assessment", cta_label: "Take my wellness assessment" }); };
 
   return (
     <div className="min-h-screen bg-background">
