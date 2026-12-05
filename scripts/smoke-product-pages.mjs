@@ -64,7 +64,7 @@ async function check(product) {
     result.responseHeaders = responseHeaders(response);
     if (response.status !== 200) result.bodyPreview = html.slice(0, 280).replace(/\\s+/g, " ").trim();
     result.ok = response.status === 200;
-    result.notFound = /<h1[^>]*>\\s*Product not found\\s*<\\/h1>|We couldn['’]t find\\s+[^<]*\\.\\s*<\\/p>/i.test(html);
+    result.notFound = /<h1[^>]*>\s*Product not found\s*<\/h1>|We couldn['’]t find\s+[^<]*\.\s*<\/p>/i.test(html);
     result.titleFound = !result.notFound && html.length > 1000;
     result.skuFound = html.toLowerCase().includes(product.sku.toLowerCase());
 
