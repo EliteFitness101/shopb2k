@@ -2,6 +2,7 @@
 import { supabase } from "@/integrations/supabase/client";
 import { getAttribution } from "./attribution";
 import { pixelEvent } from "./pixels";
+import { hasAnalyticsConsent } from "@/components/CookieConsent";
 
 const ANON_KEY = "resofit:anon_id";
 const VARIANT_KEY = "resofit:landing_variant";
@@ -73,7 +74,7 @@ async function emitCanonicalTelemetry(event: TrackEvent, payload: Record<string,
   } catch { void 0; }
 }
 export function track(event: TrackEvent, payload: Record<string, unknown> = {}) {
-  if (typeof window === "undefined") return;
+  if (typeof window === "undefined" || !hasAnalyticsConsent()) return;
   const paymentReference = [payload.reference, payload.paystack_ref, payload.payment_reference].find((value): value is string => typeof value === "string" && value.trim().length > 0)?.trim();
   const eventId = typeof payload.event_id === "string" && payload.event_id ? payload.event_id : event === "purchase_success" && paymentReference ? `paystack:${paymentReference}` : `${event}_${Date.now()}_${crypto.randomUUID()}`;
   const eventPayload = { ...payload, event_id: eventId };
