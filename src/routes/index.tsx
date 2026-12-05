@@ -9,6 +9,7 @@ import { TrustStories } from "@/components/TrustStories";
 import { ProductImage } from "@/components/ProductImage";
 import { EcosystemCarousel } from "@/components/EcosystemCarousel";
 import { CinematicWellnessExperience } from "@/components/CinematicWellnessExperience";
+import { HowItWorksStepper } from "@/components/HowItWorksStepper";
 import { PRODUCTS_QUERY, approxUSD, formatMoney, storefrontApiRequest, type ShopifyProduct } from "@/lib/shopify";
 import { trackEvent } from "@/lib/revenueOS";
 import { preloadOnIdle } from "@/lib/imagePriority";
@@ -45,7 +46,7 @@ async function fetchFeaturedProducts(): Promise<ShopifyProduct[]> {
 }
 
 function Index() {
-  const { data: featured = [] } = useQuery({
+  const { data: featured = [], isFetching: featuredLoading, isError: featuredError } = useQuery({
     queryKey: ["products", "homepage-featured"],
     queryFn: fetchFeaturedProducts,
     initialData: [],
@@ -102,7 +103,8 @@ function Index() {
               { label: "Wellness", title: "Find a Wellness Experience", text: "Discover services, hubs and location-based wellness options.", to: "/wellness", cta: "Explore wellness" },
               { label: "Coaching", title: "Talk to CoachB2K™", text: "Move directly into premium 1:1 support when you want a human guide.", href: "https://wa.me/2348132255842?text=I%27d%20like%20to%20speak%20with%20CoachB2K%20about%20premium%20wellness%20coaching.", cta: "Chat on WhatsApp" },
             ].map((card) => {
-              const className = "group flex min-h-[230px] flex-col justify-between rounded-3xl border border-border/60 bg-card/30 p-6 backdrop-blur-xl transition-all duration-300 hover:-translate-y-1 hover:border-gold/50 hover:bg-card/60 hover:shadow-[0_24px_70px_rgba(0,0,0,.35)]";
+              const baseCardClassName = "group flex min-h-[230px] flex-col justify-between rounded-3xl border border-border/60 bg-card/30 p-6 backdrop-blur-xl transition-all duration-300 hover:-translate-y-1 hover:border-gold/50 hover:bg-card/60 hover:shadow-[0_24px_70px_rgba(0,0,0,.35)]";
+              const className = "accent" in card && card.accent ? `${baseCardClassName} sm:col-span-2 lg:col-span-2 lg:row-span-2 lg:min-h-[480px]` : baseCardClassName;
               const content = <><div><p className="text-[10px] uppercase tracking-[0.3em] text-gold">{card.label}</p><h3 className="mt-4 font-display text-2xl leading-tight sm:text-3xl">{card.title}</h3><p className="mt-3 text-sm leading-relaxed text-muted-foreground">{card.text}</p></div><span className="mt-8 inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-widest text-gold">{card.cta}<span className="transition-transform group-hover:translate-x-1">→</span></span></>;
               return "href" in card
                 ? <a key={card.title} href={card.href} target="_blank" rel="noopener noreferrer" className={className}>{content}</a>
@@ -112,11 +114,50 @@ function Index() {
         </div>
       </section>
       <section className="border-t border-border/60 bg-card/20 py-20"><div className="mx-auto max-w-7xl px-6"><p className="mb-3 text-xs uppercase tracking-[0.3em] text-gold">Who We Help</p><h2 className="font-display text-4xl md:text-5xl">Built for every wellness path.</h2><div className="mt-10 grid gap-px bg-border/60 md:grid-cols-3">{[{t:"Longevity seekers",d:"Healthy ageing, energy and biomarker-backed protocols."},{t:"Strength builders",d:"Mobility, recovery and progressive strength — coached."},{t:"Body-confidence journeys",d:"Sustainable nutrition and habit systems that stick."}].map((x)=><div key={x.t} className="bg-background p-6"><div className="h-2 w-10 bg-gold/70"/><h3 className="mt-4 font-display text-xl">{x.t}</h3><p className="mt-2 text-sm text-muted-foreground">{x.d}</p></div>)}</div></div></section>
-      <section className="border-t border-border/60 py-20"><div className="mx-auto max-w-7xl px-6"><p className="mb-3 text-xs uppercase tracking-[0.3em] text-gold">How It Works</p><h2 className="font-display text-4xl md:text-5xl">Three steps to your plan.</h2><ol className="mt-10 grid gap-px bg-border/60 md:grid-cols-3">{[{n:"01",t:"Assess",d:"60-second ChatB2K™ wellness assessment."},{n:"02",t:"Personalize",d:"We match programs, nutrition and equipment to you."},{n:"03",t:"Live it",d:"Coaching, guides and community keep you consistent."}].map((s)=><li key={s.n} className="bg-background p-6"><p className="font-display text-4xl text-gold">{s.n}</p><h3 className="mt-3 font-display text-xl">{s.t}</h3><p className="mt-2 text-sm text-muted-foreground">{s.d}</p></li>)}</ol></div></section>
+      <section className="border-t border-border/60 py-20"><div className="mx-auto max-w-7xl px-6"><p className="mb-3 text-xs uppercase tracking-[0.3em] text-gold">How It Works</p><h2 className="font-display text-4xl md:text-5xl">Three steps to your plan.</h2><HowItWorksStepper /></div></section>
       <section id="featured" className="border-t border-border/60 py-24">
         <div className="mx-auto max-w-7xl px-6">
           <div className="mb-12 flex items-end justify-between gap-6"><div><p className="mb-3 text-xs uppercase tracking-[0.3em] text-gold">Featured Equipment</p><h2 className="font-display text-5xl md:text-6xl">Featured Hardware</h2></div><Link to="/shop" className="hidden text-xs uppercase tracking-widest text-muted-foreground hover:text-gold md:inline-block">View all →</Link></div>
-          {featured.length > 0 ? <div className="grid gap-px bg-border/60 md:grid-cols-2 lg:grid-cols-4">{featured.slice(0, 8).map((p, i) => { const img = p.node.images.edges[0]?.node; const price = p.node.priceRange.minVariantPrice; return <Link key={p.node.id} to="/product/$handle" params={{ handle: p.node.handle }} className="group flex flex-col bg-background p-6 transition-colors hover:bg-card"><ProductImage src={img?.url} alt={img?.altText} title={p.node.title} category={p.node.productType} productId={p.node.id} placement={i} priority={i < 2} className="group-hover:[&>img]:scale-105"/><div className="mt-5 flex items-start justify-between gap-4"><div className="min-w-0">{p.node.productType && <p className="text-xs uppercase tracking-widest text-muted-foreground">{p.node.productType}</p>}<h3 className="mt-2 truncate font-display text-xl leading-tight">{p.node.title}</h3></div><p className="whitespace-nowrap text-right"><span className="block font-display text-lg text-gold">{formatMoney(price)}</span><span className="block text-[10px] uppercase tracking-widest text-muted-foreground">{approxUSD(price)}</span></p></div></Link>; })}</div> : <div className="border border-border/60 bg-card/20 p-10 text-center text-sm text-muted-foreground">Featured products are being loaded from the canonical product source.</div>}
+          {featured.length > 0 ? (
+            <div className="reso-gallery-rail -mx-6 flex snap-x snap-mandatory gap-4 overflow-x-auto px-6 pb-4" aria-label="Featured ResoFlex products">
+              {featured.slice(0, 8).map((p, i) => {
+                const img = p.node.images.edges[0]?.node;
+                const price = p.node.priceRange.minVariantPrice;
+                return (
+                  <Link key={p.node.id} to="/product/$handle" params={{ handle: p.node.handle }} className="group flex w-[82vw] max-w-[320px] shrink-0 snap-start flex-col bg-background p-5 transition-colors hover:bg-card sm:w-[45%] md:w-[calc(33.333%-0.75rem)] lg:w-[calc(25%-0.75rem)]">
+                    <ProductImage src={img?.url} alt={img?.altText} title={p.node.title} category={p.node.productType} productId={p.node.id} placement={i} priority={i < 2} className="group-hover:[&>img]:scale-105" />
+                    <div className="mt-5 flex items-start justify-between gap-4">
+                      <div className="min-w-0">
+                        {p.node.productType && <p className="text-xs uppercase tracking-widest text-muted-foreground">{p.node.productType}</p>}
+                        <h3 className="mt-2 truncate font-display text-xl leading-tight">{p.node.title}</h3>
+                      </div>
+                      <p className="whitespace-nowrap text-right">
+                        <span className="block font-display text-lg text-gold">{formatMoney(price)}</span>
+                        <span className="block text-[10px] uppercase tracking-widest text-muted-foreground">{approxUSD(price)}</span>
+                      </p>
+                    </div>
+                  </Link>
+                );
+              })}
+            </div>
+          ) : featuredLoading ? (
+            <div className="reso-gallery-rail -mx-6 flex snap-x snap-mandatory gap-4 overflow-x-auto px-6 pb-4" aria-label="Loading featured products" aria-busy="true">
+              {Array.from({ length: 4 }, (_, index) => (
+                <div key={index} className="w-[82vw] max-w-[320px] shrink-0 snap-start rounded-2xl border border-gold/15 bg-card/30 p-4 sm:w-[45%] md:w-[calc(33.333%-0.75rem)] lg:w-[calc(25%-0.75rem)]">
+                  <div className="aspect-square animate-pulse rounded-xl bg-white/[0.06]" />
+                  <div className="mt-5 h-3 w-1/3 animate-pulse rounded bg-white/[0.08]" />
+                  <div className="mt-3 h-5 w-4/5 animate-pulse rounded bg-white/[0.08]" />
+                  <div className="mt-3 h-3 w-2/3 animate-pulse rounded bg-white/[0.06]" />
+                  <div className="mt-6 h-9 w-full animate-pulse rounded-xl bg-gold/[0.08]" />
+                </div>
+              ))}
+            </div>
+          ) : (
+            <div className="flex min-h-56 w-full flex-col items-center justify-center rounded-2xl border border-border/60 bg-card/20 p-8 text-center">
+              <p className="text-sm text-muted-foreground">{featuredError ? "Featured equipment could not be loaded just now." : "No featured equipment is currently listed."}</p>
+              <Link to="/shop" className="mt-4 inline-flex min-h-11 items-center rounded-xl border border-gold/30 px-5 text-xs font-semibold uppercase tracking-wider text-gold transition hover:bg-gold/10">Explore ResoFlex equipment</Link>
+            </div>
+          )}
         </div>
       </section>
       <TrustStories compact />

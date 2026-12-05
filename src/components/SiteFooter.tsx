@@ -84,11 +84,6 @@ export function SiteFooter() {
             <div>
               <div className="font-display text-2xl tracking-wider">RESO<span className="text-gold">FIT</span></div>
               <p className="mt-3 max-w-xs text-sm text-muted-foreground">Africa's personalized wellness platform. Powered by ResoFlex™ and ChatB2K™.</p>
-              <form className="mt-5 flex gap-2" onSubmit={(e) => e.preventDefault()}>
-                <label htmlFor="footer-email" className="sr-only">Email</label>
-                <input id="footer-email" type="email" placeholder="you@example.com" autoComplete="email" className="h-10 flex-1 border border-border bg-background px-3 text-sm focus:border-gold focus:outline-none" />
-                <button type="submit" className="h-10 border border-gold px-4 text-[11px] font-semibold uppercase tracking-widest text-gold hover:bg-gold hover:text-gold-foreground">Subscribe</button>
-              </form>
             </div>
             {COLUMNS.map((c) => (
               <div key={c.heading}>
@@ -116,11 +111,7 @@ export function SiteFooter() {
           <p className="sr-only">Primary CTA: {CTA.primary}</p>
         </div>
       </footer>
-      <a href={WHATSAPP_URL} target="_blank" rel="noopener noreferrer" aria-label="Chat with Resonance Fitness on WhatsApp" className="fixed bottom-4 right-4 z-50 inline-flex items-center gap-2 rounded-full bg-[#25D366] px-4 py-3 text-sm font-bold text-black shadow-[0_10px_35px_rgba(37,211,102,0.28)] transition-transform hover:scale-105 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#25D366] md:bottom-6 md:right-6">
-        <MessageCircle className="h-5 w-5" aria-hidden="true" />
-        <span className="hidden sm:inline">Chat on WhatsApp</span>
-        <span className="sm:hidden">WhatsApp</span>
-      </a>
+
     </>
   );
 }

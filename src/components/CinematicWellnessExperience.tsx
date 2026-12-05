@@ -480,7 +480,7 @@ export function CinematicWellnessExperience({
         ))}
       </div>
 
-      <div className="relative z-20 mx-auto flex min-h-[80vh] max-w-7xl items-center px-6 py-24">
+      <div className="relative z-20 mx-auto flex min-h-[80vh] max-w-7xl flex-col items-start justify-center px-6 py-24">
         <div key={phase} className="max-w-2xl animate-fade-in">
           <p className="mb-5 inline-flex items-center gap-3 text-[11px] uppercase tracking-[0.3em] text-gold">
             <span className="h-px w-10 bg-gold" />
@@ -512,7 +512,23 @@ export function CinematicWellnessExperience({
           <p className="mt-6 text-[11px] uppercase tracking-[0.25em] text-muted-foreground">
             {CTA.assessment} · 60 seconds · No spam
           </p>
+
         </div>
+        <div className="mt-6 max-w-xl border-t border-white/10 pt-5">
+            <p className="mb-3 text-[10px] font-semibold uppercase tracking-[0.22em] text-gold">Choose your starting goal</p>
+            <div className="flex flex-wrap gap-2">
+              {[
+                { goal: "fat_loss", label: "Fat reset" },
+                { goal: "muscle", label: "Lean muscle" },
+                { goal: "energy", label: "Energy & focus" },
+                { goal: "reset", label: "Full reset" },
+              ].map((item) => (
+                <a key={item.goal} href={`/me?goal=${item.goal}`} onClick={() => track("cinematic_cta_click", { phase, cta: "goal_seed", goal: item.goal })} className="inline-flex min-h-11 items-center rounded-full border border-gold/25 bg-black/45 px-4 py-2 text-xs font-medium text-foreground backdrop-blur-xl transition hover:border-gold/60 hover:bg-gold/10 hover:text-gold focus-visible:outline-2 focus-visible:outline-gold">
+                  {item.label}
+                </a>
+              ))}
+            </div>
+          </div>
       </div>
 
       <IdentityGate
