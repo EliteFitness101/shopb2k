@@ -7,7 +7,7 @@ const ANON_KEY = "resofit:anon_id";
 const VARIANT_KEY = "resofit:landing_variant";
 
 export type TrackEvent =
-  | "product_view" | "product_click" | "add_to_cart" | "checkout_start" | "purchase_success"
+  | "page_view" | "product_view" | "product_click" | "add_to_cart" | "checkout_start" | "purchase_success"
   | "product_score_update" | "asset_regenerated" | "price_test_triggered" | "hero_promoted" | "demoted"
   | "cinematic_view" | "cinematic_play" | "cinematic_complete" | "cinematic_cta_click"
   | "identity_started" | "identity_created" | "assessment_completed" | "cta_click" | "chatb2k_handoff" | "wishlist_add" | "wishlist_remove" | "compare" | "price_filter" | "play_home_view" | "game_selected"
@@ -17,6 +17,7 @@ export type TrackEvent =
   | "wellness_location_detected" | "search";
 
 const CANONICAL_PUBLIC_EVENT: Partial<Record<TrackEvent, string>> = {
+  page_view: "funnel.page_viewed",
   product_view: "funnel.page_viewed",
   product_click: "commerce.product_clicked",
   add_to_cart: "commerce.cart_added",
@@ -40,17 +41,32 @@ async function emitCanonicalTelemetry(event: TrackEvent, payload: Record<string,
   const attr = getAttribution();
   const anonymousId = getAnonId();
   const params = new URLSearchParams(window.location.search);
+  const eventId = typeof payload.event_id === "string" && payload.event_id
+    ? payload.event_id
+    : `${anonymousId}:${event}:${Date.now()}:${crypto.randomUUID()}`;
+  const sku = typeof payload.sku === "string" ? payload.sku
+    : typeof payload.product_id === "string" ? payload.product_id
+    : typeof payload.productId === "string" ? payload.productId
+    : Array.isArray(payload.content_ids) && typeof payload.content_ids[0] === "string" ? payload.content_ids[0] : undefined;
+  const canonicalPayload = {
+    ...payload,
+    event_id: eventId,
+    ...(event === "checkout_start" ? { checkout_id: payload.checkout_id ?? eventId } : {}),
+    ...(event === "add_to_cart" && sku ? { sku } : {}),
+    ...(event === "product_click" && !payload.product_id && sku ? { product_id: sku } : {}),
+    ...(event === "cta_click" ? { cta_id: payload.cta_id ?? payload.cardId ?? payload.surface ?? "unspecified" } : {}),
+  };
   const body = {
     event_name: eventName,
     contract_version: "1.0",
-    idempotency_key: `${anonymousId}:${event}:${Date.now()}:${crypto.randomUUID()}`,
+    idempotency_key: eventId,
     anonymous_id: anonymousId,
     rsid: attr.rsid ?? params.get("rsid"),
     funnel_origin: attr.funnel_origin ?? params.get("funnel_origin"),
     utm: Object.fromEntries(params.entries()),
     source_system: "resofit",
     session_id: typeof payload.session_id === "string" ? payload.session_id : undefined,
-    payload: { original_event: event, page: window.location.pathname, device: getDevice(), landing_variant: getLandingVariant(), attribution: attr, ...payload }
+    payload: { original_event: event, page: window.location.pathname, device: getDevice(), landing_variant: getLandingVariant(), attribution: attr, ...canonicalPayload }
   };
   try {
     await supabase.functions.invoke("resofit-event-ingest", { body });
