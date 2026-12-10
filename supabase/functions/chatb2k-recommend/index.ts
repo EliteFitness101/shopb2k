@@ -77,12 +77,19 @@ function groupBySku(rows: any[]) {
 function shopifySnapshotStatus(rows: any[]) {
   if (!rows.length) return { status: "not_in_snapshot", last_synced_at: null };
   const productIds = [...new Set(rows.map((row) => String(row.shopify_product_id ?? "")).filter(Boolean))];
+  const statuses = [...new Set(rows.map((row) => String(row.registry_mapping_status ?? "")).filter(Boolean))];
   const timestamps = rows.map((row) => Date.parse(String(row.last_synced_at ?? ""))).filter(Number.isFinite);
   const lastSynced = timestamps.length ? new Date(Math.max(...timestamps)).toISOString() : null;
-  const fresh = lastSynced !== null && Date.now() - Date.parse(lastSynced) <= 7 * 24 * 60 * 60 * 1000;
   if (productIds.length !== 1) {
     return { status: "ambiguous_snapshot_mapping", product_id_count: productIds.length, last_synced_at: lastSynced };
   }
+  if (statuses.includes("duplicate_sku_archived_conflict")) {
+    return { status: "duplicate_sku_archived_conflict", last_synced_at: lastSynced };
+  }
+  if (statuses.some((status) => status !== "mapped")) {
+    return { status: "snapshot_present_unmapped", last_synced_at: lastSynced };
+  }
+  const fresh = lastSynced !== null && Date.now() - Date.parse(lastSynced) <= 7 * 24 * 60 * 60 * 1000;
   if (!fresh) return { status: "stale_snapshot_unverified", last_synced_at: lastSynced };
   return { status: "recent_snapshot_mapping_unverified_live", last_synced_at: lastSynced };
 }
@@ -158,7 +165,7 @@ Deno.serve(async (req) => {
             .select("sku,handle,resolved_product_id,reconciliation_status,resolved_asset_state,storefront_eligible")
             .in("sku", rankedSkus),
           db.from("resofit_shopify_product_source_snapshot")
-            .select("sku,shopify_product_id,last_synced_at")
+            .select("sku,shopify_product_id,last_synced_at,registry_mapping_status")
             .in("sku", rankedSkus),
         ])
       : [{ data: [], error: null }, { data: [], error: null }, { data: [], error: null }];
