@@ -17,7 +17,7 @@ Use this file as persistent project context for Gemini CLI sessions that load re
 ## Canonical Ownership and Integration Boundaries
 - shopb2k: main ecosystem experience and control repository.
 - resofit.fit: canonical public website.
-- reso-dash: trainer dashboard/PWA; do not assume its deployment is verified without live evidence.
+- reso-dash: trainer dashboard/PWA; assess release state from the current Vercel deployment record.
 - shop-resoflex: ResoFlex commerce.
 - resocatalog: canonical SKU and pricing authority.
 - Commerce systems own pricing, payment, fulfillment, and entitlement truth. Do not create duplicate checkout, profile, assessment, or entitlement engines.
