@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { createClient } from "@supabase/supabase-js";
 import { getShopifyWebhookSecret, verifyShopifyWebhook } from "@/lib/shopify-webhook";
+import { normalizeShopifyDomain, persistShopifyWebhookEvent } from "@/lib/shopify-webhook-ingress";
 
 const SUPABASE_URL =
   process.env.SUPABASE_URL ??
@@ -248,6 +249,14 @@ export const Route = createFileRoute("/api/webhooks/shopify/orders")({
         }
 
         const topic = (request.headers.get("x-shopify-topic") ?? "").toLowerCase();
+        if (topic === "orders/create" || topic === "orders/updated") {
+          return persistShopifyWebhookEvent({
+            rawBody,
+            topic,
+            shopDomain: normalizeShopifyDomain(request.headers.get("x-shopify-shop-domain") ?? ""),
+            webhookId: request.headers.get("x-shopify-webhook-id"),
+          });
+        }
         if (topic !== "orders/paid") {
           return Response.json({ ok: true, ignored: true, reason: "unsupported_topic", topic });
         }
