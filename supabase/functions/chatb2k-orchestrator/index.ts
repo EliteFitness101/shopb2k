@@ -9,28 +9,53 @@ const classify=(q:string)=>{const s=q.toLowerCase();const map:[RegExp,string][]=
 const categoryMatch=(category:string,e:any)=>{if(category==="services")return true;const hay=[e.entity_type,e.name,e.tagline,e.description,e.state,e.city,...(e.services??[]),...(e.capabilities??[])].filter(Boolean).join(" ").toLowerCase();const aliases:any={wellness:["wellness","spa","massage","beauty","recovery"],fitness:["fitness","gym","training","workout","sport"],hotel:["hotel","resort","lodge","hospitality"],hospitality:["bar","lounge","club","hotel","restaurant"],healthcare:["hospital","clinic","medical","health","pharmacy"],food:["food","restaurant","cafe","african","catering","vendor"],commerce:["shop","store","market","retail","commerce"]};return (aliases[category]??[]).some((x:string)=>hay.includes(x));};
 const terms=(q:string)=>q.toLowerCase().split(/[^a-z0-9]+/).filter(x=>x.length>2&&!/^(find|near|nearest|where|show|me|the|for|with|and|from|to|my|in|a|an)$/.test(x));
 function groupBySku(rows:any[]){const grouped=new Map<string,any[]>();for(const row of rows??[]){const sku=String(row.sku??"").trim();if(!sku)continue;const current=grouped.get(sku)??[];current.push(row);grouped.set(sku,current);}return grouped;}
-function shopifySnapshotStatus(rows:any[]){if(!rows.length)return{status:"not_in_snapshot",last_synced_at:null};const productIds=[...new Set(rows.map((row:any)=>String(row.shopify_product_id??"")).filter(Boolean))];const statuses=[...new Set(rows.map((row:any)=>String(row.registry_mapping_status??"")).filter(Boolean))];const times=rows.map((row:any)=>Date.parse(String(row.last_synced_at??""))).filter(Number.isFinite);const lastSynced=times.length?new Date(Math.max(...times)).toISOString():null;if(productIds.length!==1)return{status:"ambiguous_snapshot_mapping",product_id_count:productIds.length,last_synced_at:lastSynced};if(statuses.includes("duplicate_sku_archived_conflict"))return{status:"duplicate_sku_archived_conflict",last_synced_at:lastSynced};if(statuses.some((x:string)=>x!=="mapped"))return{status:"snapshot_present_unmapped",last_synced_at:lastSynced};const fresh=lastSynced!==null&&Date.now()-Date.parse(lastSynced)<=7*24*60*60*1000;return{status:fresh?"recent_snapshot_mapping_unverified_live":"stale_snapshot_unverified",last_synced_at:lastSynced};}
+function shopifySnapshotStatus(manifest:any,product:any,snapshot:any,skuRows:any[]){
+ if(!manifest?.shopify_product_id)return{status:"no_manifest_product_link"};
+ if(!manifest?.shopify_variant_id)return{status:"manifest_product_link_without_variant_id"};
+ const skuProductIds=[...new Set((skuRows??[]).map((row:any)=>String(row.shopify_product_id??"")).filter(Boolean))];
+ if(skuProductIds.length>1)return{status:"ambiguous_sku_across_shopify_products",product_id_count:skuProductIds.length};
+ if(skuProductIds.length===1&&skuProductIds[0]!==String(manifest.shopify_product_id))return{status:"sku_maps_to_different_shopify_product"};
+ if(!snapshot)return{status:"manifest_link_snapshot_missing"};
+ if(snapshot.registry_mapping_status==="duplicate_sku_archived_conflict")return{status:"duplicate_sku_archived_conflict",last_synced_at:snapshot.last_synced_at??null};
+ if(snapshot.registry_mapping_status!=="mapped")return{status:"snapshot_present_unmapped",last_synced_at:snapshot.last_synced_at??null};
+ const variants=Array.isArray(snapshot.raw_payload?.variants)?snapshot.raw_payload.variants:[];
+ const variant=variants.find((item:any)=>String(item.id??"")===String(manifest.shopify_variant_id));
+ if(!variant)return{status:"manifest_variant_not_in_snapshot",last_synced_at:snapshot.last_synced_at??null};
+ if(String(variant.sku??"").trim()!==String(product.sku??"").trim())return{status:"variant_sku_conflict",last_synced_at:snapshot.last_synced_at??null};
+ const lastSynced=snapshot.last_synced_at?new Date(snapshot.last_synced_at).toISOString():null;
+ const fresh=lastSynced!==null&&Date.now()-Date.parse(lastSynced)<=7*24*60*60*1000;
+ return{status:fresh?"snapshot_confirmed_variant_match":"stale_snapshot_unverified",last_synced_at:lastSynced,variant_id_present:true,variant_sku_match:true};
+}
 async function searchProducts(q:string,limit:number){
  const ts=terms(q);const {data,error}=await db.from("products").select("id,handle,title,body_html,product_type,tags,published,variant_price,variant_inventory_qty,image_src,sku").eq("published",true).range(0,999);if(error)throw error;
  const rows=(data??[]).filter((p:any)=>{const hay=[p.title,p.handle,p.sku,p.body_html,p.product_type,...(p.tags??[])].filter(Boolean).join(" ").toLowerCase();return ts.length===0||ts.some(t=>hay.includes(t));}).slice(0,limit);
  const skus=[...new Set(rows.map((p:any)=>String(p.sku??"").trim()).filter(Boolean))];
- const [assetResult,manifestResult,snapshotResult]=skus.length?await Promise.all([
+ const [assetResult,manifestResult]=skus.length?await Promise.all([
   db.from("resofit_catalog_assets").select("product_id,sku,role,canonical_url,alt_text,image_position").in("sku",skus).eq("web_ready",true).not("canonical_url","is",null).order("image_position",{ascending:true,nullsFirst:false}),
-  db.from("resofit_catalog_manifest").select("sku,resolved_product_id,reconciliation_status,resolved_asset_state,storefront_eligible").in("sku",skus),
-  db.from("resofit_shopify_product_source_snapshot").select("sku,shopify_product_id,last_synced_at,registry_mapping_status").in("sku",skus)
- ]):[{data:[],error:null},{data:[],error:null},{data:[],error:null}];
- if(assetResult.error)throw new Error("Canonical media registry lookup failed");if(manifestResult.error)throw new Error("Canonical manifest lookup failed");if(snapshotResult.error)throw new Error("Shopify snapshot lookup failed");
- const assetsBySku=groupBySku(assetResult.data??[]),manifestsBySku=groupBySku(manifestResult.data??[]),snapshotsBySku=groupBySku(snapshotResult.data??[]);
+  db.from("resofit_catalog_manifest").select("sku,resolved_product_id,reconciliation_status,resolved_asset_state,storefront_eligible,shopify_product_id,shopify_variant_id").in("sku",skus)
+ ]):[{data:[],error:null},{data:[],error:null}];
+ if(assetResult.error)throw new Error("Canonical media registry lookup failed");if(manifestResult.error)throw new Error("Canonical manifest lookup failed");
+ const assetsBySku=groupBySku(assetResult.data??[]),manifestsBySku=groupBySku(manifestResult.data??[]);
+ const manifestProductIds=[...new Set((manifestResult.data??[]).map((m:any)=>String(m.shopify_product_id??"")).filter(Boolean))];
+ const [snapshotByProductResult,snapshotBySkuResult]=await Promise.all([
+  manifestProductIds.length?db.from("resofit_shopify_product_source_snapshot").select("shopify_product_id,last_synced_at,registry_mapping_status,raw_payload").in("shopify_product_id",manifestProductIds):Promise.resolve({data:[],error:null}),
+  skus.length?db.from("resofit_shopify_product_source_snapshot").select("sku,shopify_product_id").in("sku",skus):Promise.resolve({data:[],error:null})
+ ]);
+ if(snapshotByProductResult.error)throw new Error("Shopify product snapshot lookup failed");if(snapshotBySkuResult.error)throw new Error("Shopify SKU collision lookup failed");
+ const snapshotsBySku=groupBySku(snapshotBySkuResult.data??[]);
+ const snapshotsByProductId=new Map((snapshotByProductResult.data??[]).map((row:any)=>[String(row.shopify_product_id),row]));
  return rows.map((p:any)=>{
   const sku=String(p.sku??"").trim();
   const productAssets=(assetsBySku.get(sku)??[]).filter((a:any)=>a.product_id===p.id).sort((a:any,b:any)=>{const order:any={hero:0,lifestyle:1,detail:2,"gallery-01":3,"gallery-02":4,"gallery-03":5};return(order[String(a.role??"").toLowerCase()]??99)-(order[String(b.role??"").toLowerCase()]??99)||Number(a.image_position??999)-Number(b.image_position??999);});
   const manifest=(manifestsBySku.get(sku)??[])[0]??null;
   const manifestStatus=!manifest?"not_in_manifest":manifest.resolved_product_id===p.id?"product_id_and_sku_match":manifest.resolved_product_id?"product_id_conflict":"sku_only_unresolved";
   const hero=productAssets.find((a:any)=>String(a.role??"").toLowerCase()==="hero")??productAssets[0]??null;
-  const shopify=shopifySnapshotStatus(snapshotsBySku.get(sku)??[]);
+  const productSnapshot=manifest?.shopify_product_id?snapshotsByProductId.get(String(manifest.shopify_product_id))??null:null;
+  const shopify=shopifySnapshotStatus(manifest,p,productSnapshot,snapshotsBySku.get(sku)??[]);
   return{id:p.id,entity_type:"commerce_product",slug:p.handle,name:p.title,description:p.body_html?.replace(/<[^>]+>/g," ").replace(/\s+/g," ").trim()??null,product_type:p.product_type,tags:p.tags??[],sku:p.sku,price_ngn:p.variant_price,inventory_qty:p.variant_inventory_qty,image_src:hero?.canonical_url??p.image_src,images:productAssets.map((a:any)=>({url:a.canonical_url,role:a.role,alt_text:a.alt_text??null,position:a.image_position??null})),catalog_reconciliation:{manifest_status:manifestStatus,manifest_reconciliation_status:manifest?.reconciliation_status??null,manifest_asset_state:manifest?.resolved_asset_state??null,storefront_eligible:manifest?.storefront_eligible??null,media_status:productAssets.length?"web_ready_registry_assets":p.image_src?"product_image_fallback":"no_web_ready_asset",web_ready_asset_count:productAssets.length,shopify_mapping:shopify},verification_status:"verified",status:"active",source:"public.products + public.resofit_catalog_assets"};
  });
 }
+
 async function searchDirectory(q:string,category:string,requestedType:string|null,lat:number,lng:number,state:string|null,city:string|null,limit:number,offset:number){let req=db.from("resofit_network_directory").select("id,entity_type,slug,name,tagline,description,country_code,state,city,lga,latitude,longitude,public_location_label,phone,whatsapp,website,email,services,capabilities,verification_status,verification_layer,contract_status,status,discovery_source,source_url,public_metadata,rating,review_count,pricing,last_verified_at").eq("status","active");if(requestedType)req=req.eq("entity_type",requestedType);if(state)req=req.ilike("state",`%${state}%`);if(city)req=req.ilike("city",`%${city}%`);const {data,error}=await req.range(offset,Math.min(offset+Math.max(limit*5,100)-1,999999));if(error)throw error;const ts=terms(q);let rows=(data??[]).filter((e:any)=>categoryMatch(category,e)&&(ts.length===0||ts.some(t=>[e.name,e.tagline,e.description,e.state,e.city,e.lga,e.public_location_label,...(e.services??[]),...(e.capabilities??[])].filter(Boolean).join(" ").toLowerCase().includes(t))));rows=rows.map((e:any)=>({...e,distance_km:Number.isFinite(lat)&&Number.isFinite(lng)&&e.latitude!==null&&e.longitude!==null?hav(lat,lng,e.latitude,e.longitude):null}));rows.sort((a:any,b:any)=>{const av=a.distance_km??Infinity,bv=b.distance_km??Infinity;if(Number.isFinite(lat)&&Number.isFinite(lng)&&av!==bv)return av-bv;return Number(b.review_count??0)-Number(a.review_count??0)||a.name.localeCompare(b.name)});return rows.slice(0,limit);}
 async function partnerSearch(q:string,city:string|null,country:string|null,limit:number){const {data,error}=await db.rpc("wellness_partner_search",{q:q||null,p_country:country||null,p_city:city||null,p_service:null,p_limit:Math.min(limit,200)});if(error)return [];return (data??[]).map((e:any)=>({id:e.id,entity_type:"external_partner",name:e.name,description:e.description??null,city:e.city,state:e.state,country:e.country,address:e.address,services:e.services??[],website:e.website??null,email:e.email??null,verification_status:e.verification_status??"unverified",status:e.status??"discovered",discovery_score:e.discovery_score??null,source:"wellness_partner_leads"}));}
 async function routeAgent(q:string,domain:string){try{const key=Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");if(!key)return {available:false,reason:"service_key_missing"};const r=await fetch(`${Deno.env.get("SUPABASE_URL")}/functions/v1/chatb2k-agent-router`,{method:"POST",headers:{"Content-Type":"application/json",apikey:key},body:JSON.stringify({q,domain})});if(!r.ok)return {available:false,reason:`router_${r.status}`};const d=await r.json();return {available:true,...d}}catch(e){console.error("agent-router",e);return {available:false,reason:"router_error"}}}
