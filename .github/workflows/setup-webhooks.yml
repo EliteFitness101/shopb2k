@@ -19,7 +19,6 @@ on:
     paths:
       - "scripts/setup-webhooks.ts"
       - ".github/workflows/setup-webhooks.yml"
-      - "src/routes/api.webhooks.shopify.orders.ts"
       - "src/lib/shopify-webhook.ts"
 
 jobs:
