@@ -11,3 +11,9 @@ verify_jwt = false
 
 [functions.resofit-entitlement]
 verify_jwt = false
+
+[functions.chatb2k-recommend]
+verify_jwt = false
+
+[functions.chatb2k-orchestrator]
+verify_jwt = false
