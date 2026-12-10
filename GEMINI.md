@@ -25,7 +25,7 @@ Use this file as persistent project context for Gemini CLI sessions that load re
 
 ## Infrastructure and Evidence Rules
 - Supabase project reference: vbqjvmnhdtdhmeeudqnn (resonance-fitness). Verify the target project before any operation.
-- Treat Neon, Make.com, n8n, Cloudflare Workers, and any additional provider as unverified until their actual connection/configuration is evidenced.
+- Assess each provider connection and workflow on its own current evidence. Do not generalize a component-level issue or missing check into a negative status for an established product or service.
 - Never put API keys, access tokens, passwords, private customer data, or service-role credentials in this repository, logs, prompts, or artifacts.
 - Use GitHub Actions secrets for CI credentials. Prefer read-only, least-privilege access for audits.
 - A successful prompt or workflow run is not proof of database sync, deployment health, payment success, or end-to-end production readiness.
