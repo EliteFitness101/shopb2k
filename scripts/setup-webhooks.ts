@@ -16,10 +16,13 @@ if (!configuredStore.endsWith(".myshopify.com")) {
   throw new Error(`SHOPIFY_STORE_DOMAIN must be the Shopify myshopify domain, received ${STORE}`);
 }
 
-const RECEIVER = "https://vbqjvmnhdtdhmeeudqnn.supabase.co/functions/v1/shopify-order-webhook";
+const ORIGIN = "https://resofit.fit";
 const WEBHOOKS = [
-  { topic: "ORDERS_CREATE", url: RECEIVER },
-  { topic: "ORDERS_PAID", url: RECEIVER },
+  { topic: "ORDERS_CREATE", url: `${ORIGIN}/api/webhooks/shopify/orders` },
+  { topic: "ORDERS_PAID", url: `${ORIGIN}/api/webhooks/shopify/orders` },
+  { topic: "ORDERS_UPDATED", url: `${ORIGIN}/api/webhooks/shopify/orders` },
+  { topic: "CHECKOUTS_CREATE", url: `${ORIGIN}/api/webhooks/shopify/checkouts` },
+  { topic: "INVENTORY_LEVELS_UPDATE", url: `${ORIGIN}/api/webhooks/shopify/inventory` },
 ];
 
 type Webhook = { id: string; topic: string; url: string };
