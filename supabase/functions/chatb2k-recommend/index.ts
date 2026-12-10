@@ -74,24 +74,37 @@ function groupBySku(rows: any[]) {
   return grouped;
 }
 
-function shopifySnapshotStatus(rows: any[]) {
-  if (!rows.length) return { status: "not_in_snapshot", last_synced_at: null };
-  const productIds = [...new Set(rows.map((row) => String(row.shopify_product_id ?? "")).filter(Boolean))];
-  const statuses = [...new Set(rows.map((row) => String(row.registry_mapping_status ?? "")).filter(Boolean))];
-  const timestamps = rows.map((row) => Date.parse(String(row.last_synced_at ?? ""))).filter(Number.isFinite);
-  const lastSynced = timestamps.length ? new Date(Math.max(...timestamps)).toISOString() : null;
-  if (productIds.length !== 1) {
-    return { status: "ambiguous_snapshot_mapping", product_id_count: productIds.length, last_synced_at: lastSynced };
+function shopifySnapshotStatus(manifest: any, product: any, snapshot: any, skuRows: any[]) {
+  if (!manifest?.shopify_product_id) return { status: "no_manifest_product_link" };
+  if (!manifest?.shopify_variant_id) return { status: "manifest_product_link_without_variant_id" };
+  const skuProductIds = [...new Set((skuRows ?? []).map((row) => String(row.shopify_product_id ?? "")).filter(Boolean))];
+  if (skuProductIds.length > 1) {
+    return { status: "ambiguous_sku_across_shopify_products", product_id_count: skuProductIds.length };
   }
-  if (statuses.includes("duplicate_sku_archived_conflict")) {
-    return { status: "duplicate_sku_archived_conflict", last_synced_at: lastSynced };
+  if (skuProductIds.length === 1 && skuProductIds[0] !== String(manifest.shopify_product_id)) {
+    return { status: "sku_maps_to_different_shopify_product" };
   }
-  if (statuses.some((status) => status !== "mapped")) {
-    return { status: "snapshot_present_unmapped", last_synced_at: lastSynced };
+  if (!snapshot) return { status: "manifest_link_snapshot_missing" };
+  if (snapshot.registry_mapping_status === "duplicate_sku_archived_conflict") {
+    return { status: "duplicate_sku_archived_conflict", last_synced_at: snapshot.last_synced_at ?? null };
   }
+  if (snapshot.registry_mapping_status !== "mapped") {
+    return { status: "snapshot_present_unmapped", last_synced_at: snapshot.last_synced_at ?? null };
+  }
+  const variants = Array.isArray(snapshot.raw_payload?.variants) ? snapshot.raw_payload.variants : [];
+  const variant = variants.find((item: any) => String(item.id ?? "") === String(manifest.shopify_variant_id));
+  if (!variant) return { status: "manifest_variant_not_in_snapshot", last_synced_at: snapshot.last_synced_at ?? null };
+  if (String(variant.sku ?? "").trim() !== String(product.sku ?? "").trim()) {
+    return { status: "variant_sku_conflict", last_synced_at: snapshot.last_synced_at ?? null };
+  }
+  const lastSynced = snapshot.last_synced_at ? new Date(snapshot.last_synced_at).toISOString() : null;
   const fresh = lastSynced !== null && Date.now() - Date.parse(lastSynced) <= 7 * 24 * 60 * 60 * 1000;
-  if (!fresh) return { status: "stale_snapshot_unverified", last_synced_at: lastSynced };
-  return { status: "recent_snapshot_mapping_unverified_live", last_synced_at: lastSynced };
+  return {
+    status: fresh ? "snapshot_confirmed_variant_match" : "stale_snapshot_unverified",
+    last_synced_at: lastSynced,
+    variant_id_present: true,
+    variant_sku_match: true,
+  };
 }
 
 Deno.serve(async (req) => {
@@ -153,7 +166,7 @@ Deno.serve(async (req) => {
     // in public.products; uncertain manifest and Shopify links are surfaced as
     // states, never silently repaired or used as checkout identifiers.
     const rankedSkus = [...new Set(ranked.map((p: any) => String(p.sku ?? "").trim()).filter(Boolean))];
-    const [assetResult, manifestResult, snapshotResult] = rankedSkus.length
+    const [assetResult, manifestResult] = rankedSkus.length
       ? await Promise.all([
           db.from("resofit_catalog_assets")
             .select("product_id,sku,handle,role,canonical_url,alt_text,image_position")
@@ -162,20 +175,33 @@ Deno.serve(async (req) => {
             .not("canonical_url", "is", null)
             .order("image_position", { ascending: true, nullsFirst: false }),
           db.from("resofit_catalog_manifest")
-            .select("sku,handle,resolved_product_id,reconciliation_status,resolved_asset_state,storefront_eligible")
-            .in("sku", rankedSkus),
-          db.from("resofit_shopify_product_source_snapshot")
-            .select("sku,shopify_product_id,last_synced_at,registry_mapping_status")
+            .select("sku,handle,resolved_product_id,reconciliation_status,resolved_asset_state,storefront_eligible,shopify_product_id,shopify_variant_id")
             .in("sku", rankedSkus),
         ])
-      : [{ data: [], error: null }, { data: [], error: null }, { data: [], error: null }];
+      : [{ data: [], error: null }, { data: [], error: null }];
     if (assetResult.error) throw new Error("Canonical media registry lookup failed");
     if (manifestResult.error) throw new Error("Canonical manifest lookup failed");
-    if (snapshotResult.error) throw new Error("Shopify snapshot lookup failed");
+
+    const manifestsBySku = groupBySku(manifestResult.data ?? []);
+    const manifestProductIds = [...new Set((manifestResult.data ?? []).map((row: any) => String(row.shopify_product_id ?? "")).filter(Boolean))];
+    const [snapshotByProductResult, snapshotBySkuResult] = await Promise.all([
+      manifestProductIds.length
+        ? db.from("resofit_shopify_product_source_snapshot")
+            .select("shopify_product_id,last_synced_at,registry_mapping_status,raw_payload")
+            .in("shopify_product_id", manifestProductIds)
+        : Promise.resolve({ data: [], error: null }),
+      rankedSkus.length
+        ? db.from("resofit_shopify_product_source_snapshot")
+            .select("sku,shopify_product_id")
+            .in("sku", rankedSkus)
+        : Promise.resolve({ data: [], error: null }),
+    ]);
+    if (snapshotByProductResult.error) throw new Error("Shopify product snapshot lookup failed");
+    if (snapshotBySkuResult.error) throw new Error("Shopify SKU collision lookup failed");
 
     const assetsBySku = groupBySku(assetResult.data ?? []);
-    const manifestsBySku = groupBySku(manifestResult.data ?? []);
-    const snapshotsBySku = groupBySku(snapshotResult.data ?? []);
+    const snapshotsBySku = groupBySku(snapshotBySkuResult.data ?? []);
+    const snapshotsByProductId = new Map((snapshotByProductResult.data ?? []).map((row: any) => [String(row.shopify_product_id), row]));
 
     const recommendations = ranked.map((p: any) => {
       const productAssets = (assetsBySku.get(String(p.sku ?? "").trim()) ?? [])
@@ -195,7 +221,8 @@ Deno.serve(async (req) => {
             ? "product_id_conflict"
             : "sku_only_unresolved";
       const primaryAsset = productAssets.find((asset: any) => String(asset.role ?? "").toLowerCase() === "hero") ?? productAssets[0] ?? null;
-      const snapshot = shopifySnapshotStatus(snapshotsBySku.get(String(p.sku ?? "").trim()) ?? []);
+      const snapshot = manifest?.shopify_product_id ? snapshotsByProductId.get(String(manifest.shopify_product_id)) ?? null : null;
+      const shopify = shopifySnapshotStatus(manifest, p, snapshot, snapshotsBySku.get(String(p.sku ?? "").trim()) ?? []);
       return {
         id: p.id,
         sku: p.sku,
@@ -218,7 +245,7 @@ Deno.serve(async (req) => {
           storefront_eligible: manifest?.storefront_eligible ?? null,
           media_status: productAssets.length ? "web_ready_registry_assets" : p.image_src ? "product_image_fallback" : "no_web_ready_asset",
           web_ready_asset_count: productAssets.length,
-          shopify_mapping: snapshot,
+          shopify_mapping: shopify,
         },
         score: p.recommendation_score,
         lifecycle: performance[p.id]?.lifecycle ?? null,
