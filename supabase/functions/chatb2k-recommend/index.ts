@@ -85,12 +85,14 @@ Deno.serve(async (req) => {
       product_type: input.product_type ?? "",
     };
 
-    const { data: products, error } = await db
+    let productsQuery = db
       .from("products")
-      .select("id,sku,handle,title,body_html,vendor,product_type,tags,published,variant_price,variant_inventory_qty,image_src")
+      .select("id,sku,handle,title,body_html,vendor,product_type,tags,published,variant_price,variant_inventory_qty,image_src,fulfillment_mode")
       .eq("published", true)
-      .gt("variant_inventory_qty", 0)
-      .limit(1000);
+      .gt("variant_inventory_qty", 0);
+    const fulfillmentMode = norm(input.fulfillment_mode);
+    if (fulfillmentMode === "digital") productsQuery = productsQuery.eq("fulfillment_mode", "digital");
+    const { data: products, error } = await productsQuery.limit(1000);
     if (error) throw error;
 
     const ids = (products ?? []).map((p: any) => p.id);
