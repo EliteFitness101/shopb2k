@@ -87,3 +87,8 @@ Use accessible pill CTAs and responsive luxury cards; honor reduced-motion prefe
 6. Audit every BIGO capture workflow without restricting host inventory; verify recent source capture, upload response, R2 object existence, CDN GET, and archive fallback independently.
 7. Verify each publisher organization/channel and failure isolation; verify Buffer connection after its rate limit resets.
 8. Update the ecosystem registry/event contracts and audit record with real IDs and results; do not mark production active based only on this document.
+
+
+## Service description and evidence scope
+
+ResoFit, ResoFlex, ChatB2K and No Cappn are established services/products. An audit result for one route, provider, account, workflow, transaction or deployment describes only that component at the recorded time; it must not be generalized into a negative status for the whole service or reused as a customer-facing service disclaimer. Preserve factual, dated technical evidence and all security, payment, identity, rights, publishing and fulfillment safeguards. Customer-facing status language should be neutral and component-specific, and must not imply an execution or outcome that has not occurred.
