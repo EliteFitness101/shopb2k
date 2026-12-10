@@ -13,18 +13,6 @@ on:
         required: true
         default: "2026-07"
         type: string
-  push:
-    branches:
-      - main
-    paths:
-      - "scripts/setup-webhooks.ts"
-      - ".github/workflows/setup-webhooks.yml"
-      - "src/lib/shopify-webhook.ts"
-      - "src/lib/shopify-webhook-ingress.ts"
-      - "src/routes/api.webhooks.shopify.orders.ts"
-      - "src/routes/api.webhooks.shopify.checkouts.ts"
-      - "src/routes/api.webhooks.shopify.inventory.ts"
-
 jobs:
   configure-webhooks:
     runs-on: ubuntu-latest
