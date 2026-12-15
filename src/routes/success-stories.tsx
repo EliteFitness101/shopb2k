@@ -1,4 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { useEffect, useRef } from "react";
 import { SiteHeader } from "@/components/SiteHeader";
 import { SiteFooter } from "@/components/SiteFooter";
 import { EcosystemCarousel } from "@/components/EcosystemCarousel";
@@ -61,6 +62,23 @@ export const Route = createFileRoute("/success-stories")({
 
 function Stories() {
   const featured = COACHING_SESSIONS[0];
+  const featuredVideoRef = useRef<HTMLVideoElement>(null);
+
+  useEffect(() => {
+    const video = featuredVideoRef.current;
+    if (!video) return;
+
+    // Keep the requested listening level even when autoplay policy requires mute.
+    video.volume = 0.13;
+    video.muted = false;
+    const playback = video.play();
+    if (playback) {
+      void playback.catch(() => {
+        video.muted = true;
+        void video.play().catch(() => undefined);
+      });
+    }
+  }, []);
 
   return (
     <div className="min-h-screen bg-background">
@@ -116,14 +134,13 @@ function Stories() {
               <div className="rounded-[1.75rem] border border-gold/25 bg-gradient-to-br from-white/[0.09] to-white/[0.015] p-2 shadow-[0_30px_100px_rgba(0,0,0,.55)] backdrop-blur-xl sm:rounded-[2rem] sm:p-3">
                 <div className="relative overflow-hidden rounded-[1.25rem] bg-black sm:rounded-[1.5rem]">
                   <video
-                    className="aspect-video w-full object-cover"
+                    className="aspect-[4/5] w-full object-cover sm:aspect-video"
                     src={featured.src}
                     autoPlay
-                    muted
                     loop
                     playsInline
                     controls
-                    preload="metadata"
+                    preload="auto"
                     aria-label="ResoFit group coaching session one"
                   >
                     Your browser does not support embedded video.
@@ -136,7 +153,7 @@ function Stories() {
                 <div className="flex items-center justify-between gap-4 px-3 py-4 sm:px-4">
                   <div>
                     <p className="text-[9px] uppercase tracking-[0.24em] text-gold">
-                      Featured coaching film
+                      Featured coaching film · volume 13%
                     </p>
                     <p className="mt-1 font-display text-lg text-white sm:text-xl">
                       The work happens together.
