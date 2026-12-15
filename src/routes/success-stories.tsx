@@ -1,4 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { useEffect, useRef } from "react";
 import { SiteHeader } from "@/components/SiteHeader";
 import { SiteFooter } from "@/components/SiteFooter";
 import { EcosystemCarousel } from "@/components/EcosystemCarousel";
@@ -61,6 +62,23 @@ export const Route = createFileRoute("/success-stories")({
 
 function Stories() {
   const featured = COACHING_SESSIONS[0];
+  const featuredVideoRef = useRef<HTMLVideoElement>(null);
+
+  useEffect(() => {
+    const video = featuredVideoRef.current;
+    if (!video) return;
+
+    // Keep the requested listening level even when autoplay policy requires mute.
+    video.volume = 0.13;
+    video.muted = false;
+    const playback = video.play();
+    if (playback) {
+      void playback.catch(() => {
+        video.muted = true;
+        void video.play().catch(() => undefined);
+      });
+    }
+  }, []);
 
   return (
     <div className="min-h-screen bg-background">
@@ -123,7 +141,7 @@ function Stories() {
                     loop
                     playsInline
                     controls
-                    preload="metadata"
+                    preload="auto"
                     aria-label="ResoFit group coaching session one"
                   >
                     Your browser does not support embedded video.
@@ -136,7 +154,7 @@ function Stories() {
                 <div className="flex items-center justify-between gap-4 px-3 py-4 sm:px-4">
                   <div>
                     <p className="text-[9px] uppercase tracking-[0.24em] text-gold">
-                      Featured coaching film
+                      Featured coaching film · volume 13%
                     </p>
                     <p className="mt-1 font-display text-lg text-white sm:text-xl">
                       The work happens together.
