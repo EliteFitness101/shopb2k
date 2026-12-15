@@ -134,10 +134,9 @@ function Stories() {
               <div className="rounded-[1.75rem] border border-gold/25 bg-gradient-to-br from-white/[0.09] to-white/[0.015] p-2 shadow-[0_30px_100px_rgba(0,0,0,.55)] backdrop-blur-xl sm:rounded-[2rem] sm:p-3">
                 <div className="relative overflow-hidden rounded-[1.25rem] bg-black sm:rounded-[1.5rem]">
                   <video
-                    className="aspect-video w-full object-cover"
+                    className="aspect-[4/5] w-full object-cover sm:aspect-video"
                     src={featured.src}
                     autoPlay
-                    muted
                     loop
                     playsInline
                     controls
