@@ -36,6 +36,7 @@ import { Route as SuccessStoriesRouteImport } from './routes/success-stories'
 import { Route as TermsRouteImport } from './routes/terms'
 import { Route as WellnessRouteImport } from './routes/wellness'
 import { Route as ApiAssetSyncCronRouteImport } from './routes/api.asset-sync-cron'
+import { Route as ApiStoriesAssetsRouteImport } from './routes/api.stories-assets'
 import { Route as ApiCartRouteImport } from './routes/api.cart'
 import { Route as BlogSlugRouteImport } from './routes/blog.$slug'
 import { Route as CoachBuchiSectionRouteImport } from './routes/coach-buchi.$section'
@@ -210,6 +211,11 @@ const WellnessRoute = WellnessRouteImport.update({
 const ApiAssetSyncCronRoute = ApiAssetSyncCronRouteImport.update({
   id: '/api/asset-sync-cron',
   path: '/api/asset-sync-cron',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiStoriesAssetsRoute = ApiStoriesAssetsRouteImport.update({
+  id: '/api/stories-assets',
+  path: '/api/stories-assets',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiCartRoute = ApiCartRouteImport.update({
@@ -450,6 +456,7 @@ export interface FileRoutesByFullPath {
   '/terms': typeof TermsRoute
   '/wellness': typeof WellnessRouteWithChildren
   '/api/asset-sync-cron': typeof ApiAssetSyncCronRoute
+  '/api/stories-assets': typeof ApiStoriesAssetsRoute
   '/api/cart': typeof ApiCartRoute
   '/blog/$slug': typeof BlogSlugRoute
   '/coach-buchi/$section': typeof CoachBuchiSectionRoute
@@ -518,6 +525,7 @@ export interface FileRoutesByTo {
   '/success-stories': typeof SuccessStoriesRoute
   '/terms': typeof TermsRoute
   '/api/asset-sync-cron': typeof ApiAssetSyncCronRoute
+  '/api/stories-assets': typeof ApiStoriesAssetsRoute
   '/api/cart': typeof ApiCartRoute
   '/blog/$slug': typeof BlogSlugRoute
   '/coach-buchi/$section': typeof CoachBuchiSectionRoute
@@ -588,6 +596,7 @@ export interface FileRoutesById {
   '/terms': typeof TermsRoute
   '/wellness': typeof WellnessRouteWithChildren
   '/api/asset-sync-cron': typeof ApiAssetSyncCronRoute
+  '/api/stories-assets': typeof ApiStoriesAssetsRoute
   '/api/cart': typeof ApiCartRoute
   '/blog/$slug': typeof BlogSlugRoute
   '/coach-buchi/$section': typeof CoachBuchiSectionRoute
@@ -866,6 +875,7 @@ export interface RootRouteChildren {
   TermsRoute: typeof TermsRoute
   WellnessRoute: typeof WellnessRouteWithChildren
   ApiAssetSyncCronRoute: typeof ApiAssetSyncCronRoute
+  ApiStoriesAssetsRoute: typeof ApiStoriesAssetsRoute
   ApiCartRoute: typeof ApiCartRoute
   CommunityPlayRoute: typeof CommunityPlayRouteWithChildren
   PaystackHandleRoute: typeof PaystackHandleRoute
@@ -1071,6 +1081,13 @@ declare module '@tanstack/react-router' {
       path: '/api/asset-sync-cron'
       fullPath: '/api/asset-sync-cron'
       preLoaderRoute: typeof ApiAssetSyncCronRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/stories-assets': {
+      id: '/api/stories-assets'
+      path: '/api/stories-assets'
+      fullPath: '/api/stories-assets'
+      preLoaderRoute: typeof ApiStoriesAssetsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/cart': {
@@ -1587,6 +1604,7 @@ const rootRouteChildren: RootRouteChildren = {
   TermsRoute: TermsRoute,
   WellnessRoute: WellnessRouteWithChildren,
   ApiAssetSyncCronRoute: ApiAssetSyncCronRoute,
+  ApiStoriesAssetsRoute: ApiStoriesAssetsRoute,
   ApiCartRoute: ApiCartRoute,
   CommunityPlayRoute: CommunityPlayRouteWithChildren,
   PaystackHandleRoute: PaystackHandleRoute,
